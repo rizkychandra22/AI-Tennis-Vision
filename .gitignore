@@ -70,3 +70,6 @@ temp/
 # IDE
 .vscode/
 .idea/
+debug_output/
+eval_output/
+court_output/
