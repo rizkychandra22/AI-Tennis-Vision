@@ -54,3 +54,36 @@ class VideoAnalysisResponse(BaseModel):
     trajectory_sample: List[TrajectoryPoint]
     # Info cara hasil ini dibuat (detector, metode bounce, kalibrasi, peringatan, waktu proses).
     pipeline: Optional[Dict[str, Any]] = None
+
+
+class AnalysisJobStatus(BaseModel):
+    """Status job analisis video di background. job_id == video_id hasil akhirnya."""
+    job_id: str
+    status: str                       # queued | processing | done | failed
+    filename: Optional[str] = None    # nama file asli yang di-upload
+    created_at: str
+    started_at: Optional[str] = None
+    finished_at: Optional[str] = None
+    frames_done: int = 0
+    total_frames: Optional[int] = None
+    progress: float = 0.0             # 0.0 - 1.0
+    eta_seconds: Optional[float] = None
+    queue_position: Optional[int] = None  # 1 = berikutnya diproses (cuma saat queued)
+    error: Optional[str] = None
+    result_url: Optional[str] = None
+
+
+class AnalysisListItem(BaseModel):
+    """Ringkasan 1 hasil analisis, buat halaman History."""
+    video_id: str
+    filename: str
+    original_filename: Optional[str] = None
+    created_at: Optional[str] = None
+    duration_seconds: float
+    total_bounces: int
+    in_count: int
+    out_count: int
+    in_percentage: float
+    max_speed_kmh: Optional[float] = None
+    detector: Optional[str] = None
+    calibration: Optional[str] = None

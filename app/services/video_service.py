@@ -1,8 +1,10 @@
 import logging
 import math
 import os
+import threading
 import time
 import uuid
+from datetime import datetime
 from typing import Callable, List, Optional, Sequence, Tuple
 
 import cv2
@@ -26,6 +28,7 @@ from app.services.analysis_service import analysis_service
 logger = logging.getLogger(__name__)
 
 Track = List[Optional[Tuple[float, float]]]
+ProgressFn = Callable[[int, int], None]  # (frame_selesai, total_frame)
 BounceFn = Callable[[Track, List[Tuple[int, float, float]]], List[Tuple[int, float, float]]]
 
 # Speed sementara (P1): jarak titik bola 1-3 frame sebelum bounce -> titik bounce, di bidang lapangan.
@@ -44,6 +47,8 @@ class VideoService:
         os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
         os.makedirs(settings.RESULTS_DIR, exist_ok=True)
         self._yolo_detector: Optional[BallDetector] = None
+        # 1 video diproses dalam satu waktu: CPU-bound, dan model (YOLO/TrackNet) dipakai bareng antar thread
+        self._lock = threading.Lock()
 
     # ------------------------------------------------------------------ #
     # Pemilihan komponen
@@ -125,7 +130,19 @@ class VideoService:
     def process_video(
         self,
         video_path: str,
-        custom_corners: Optional[List[Tuple[float, float]]] = None
+        custom_corners: Optional[List[Tuple[float, float]]] = None,
+        progress_cb: Optional[ProgressFn] = None,
+        original_filename: Optional[str] = None,
+    ) -> VideoAnalysisResponse:
+        with self._lock:
+            return self._process_video(video_path, custom_corners, progress_cb, original_filename)
+
+    def _process_video(
+        self,
+        video_path: str,
+        custom_corners: Optional[List[Tuple[float, float]]],
+        progress_cb: Optional[ProgressFn],
+        original_filename: Optional[str],
     ) -> VideoAnalysisResponse:
         t_start = time.perf_counter()
         warnings: List[str] = []
@@ -177,11 +194,15 @@ class VideoService:
             else:
                 track.append(None)
             frame_idx += 1
+            if progress_cb is not None and frame_idx % 5 == 0:
+                progress_cb(frame_idx, total_frames)
             if frame_idx % 100 == 0:
                 el = time.perf_counter() - t_start
                 print(f"[VideoService] {frame_idx}/{total_frames} frame ({frame_idx / el:.1f} fps, {detector_name})")
         cap.release()
         n_frames = frame_idx
+        if progress_cb is not None:
+            progress_cb(n_frames, max(total_frames, n_frames))
 
         # ---------------- Bounce ----------------
         detected_bounces = bounce_fn(track, raw_trajectory)
@@ -232,6 +253,8 @@ class VideoService:
 
         elapsed = time.perf_counter() - t_start
         pipeline = {
+            "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
+            "original_filename": original_filename,
             "detector": detector_name,
             "bounce_method": bounce_name,
             "calibration": calibration,

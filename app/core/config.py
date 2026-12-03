@@ -32,6 +32,11 @@ class Settings(BaseSettings):
     VIDEO_SPEED_MIN_KMH: float = 5.0        # di luar rentang ini speed dianggap nggak valid -> null
     VIDEO_SPEED_MAX_KMH: float = 260.0
 
+    # Upload & job background (mode video)
+    MAX_UPLOAD_MB: int = 500                # upload lebih besar ditolak (413)
+    KEEP_UPLOADS: bool = False              # False = file video dihapus setelah diproses
+    VIDEO_JOB_WORKERS: int = 1              # jumlah video yang diproses bareng (CPU-bound, 1 paling aman)
+
     # ITF Standard Court Dimensions (in meters)
     # Origin (0,0) is at the center of the court (at the net)
     COURT_LENGTH: float = 23.77       # Total length: 78 feet

@@ -1,0 +1,71 @@
+# API Mode Video (upload)
+
+Base URL: `/api/v1/analysis`. Mode live (`/api/v1/live/...`) tidak terpengaruh.
+
+## Alur yang disarankan (background job)
+
+```
+POST /jobs            (multipart: file, calibration_corners?)  -> 202 {job_id, status:"queued"|"processing", ...}
+GET  /jobs/{job_id}   (polling tiap 2-5 detik)                  -> {status, progress 0-1, eta_seconds, ...}
+GET  /result/{job_id} (setelah status == "done")                -> hasil lengkap (VideoAnalysisResponse)
+```
+
+`job_id` == `video_id` hasil akhirnya. Status job disimpan di memori server: kalau server restart,
+job yang belum selesai hilang (hasil yang sudah selesai tetap ada di `GET /results`).
+
+### `POST /jobs`
+Form-data:
+- `file` (wajib): `.mp4 .mov .avi .mkv .webm`, maks `MAX_UPLOAD_MB` (default 500 MB)
+- `calibration_corners` (opsional): JSON 4 titik pojok lapangan **singles** dalam pixel,
+  urutan kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat. Contoh `[[528,273],[751,273],[926,678],[352,679]]`.
+  Tanpa ini posisi lapangan ditebak -> `court_coord` & IN/OUT belum bisa dipercaya.
+
+Error: `400` format file / corners salah, `413` file terlalu besar.
+
+### `GET /jobs/{job_id}`
+```json
+{
+  "job_id": "74eac7dd-...", "status": "processing", "filename": "rally A.mp4",
+  "created_at": "2026-12-03T16:15:20+07:00", "started_at": "...", "finished_at": null,
+  "frames_done": 45, "total_frames": 95, "progress": 0.47, "eta_seconds": 210.5,
+  "queue_position": null, "error": null, "result_url": null
+}
+```
+- `status`: `queued` -> `processing` -> `done` | `failed`
+- `queue_position`: urutan antrian (1 = berikutnya), cuma ada saat `queued`
+- `failed`: alasan ada di `error`
+- `done`: ambil hasil di `result_url`
+
+### `GET /jobs`
+Daftar job sejak server terakhir jalan, terbaru dulu (`?limit=50`).
+
+### `GET /results`
+Ringkasan hasil yang tersimpan buat halaman History, terbaru dulu (`?limit=50`):
+`video_id, filename, original_filename, created_at, duration_seconds, total_bounces, in_count, out_count,
+in_percentage, max_speed_kmh, detector, calibration`.
+
+### `GET /result/{video_id}`
+Hasil lengkap. Field yang perlu diperhatikan frontend:
+- `bounces[].speed_kmh` dan `summary.max_speed_kmh / avg_speed_kmh` bisa **`null`** (nggak bisa dihitung).
+- `summary.total_shots` saat ini **`null`** (deteksi pukulan belum ada).
+- `trajectory_sample`: maks 300 titik, diambil merata sepanjang video.
+- `pipeline`: info cara hasil dibuat - `detector`, `bounce_method`, `calibration`, `speed_method`,
+  `processing_seconds`, `original_filename`, `created_at`, dan `warnings` (tampilkan ke user kalau ada).
+
+## Endpoint lama
+`POST /analyze` tetap ada: upload lalu **menunggu** sampai selesai dan langsung balikin hasil.
+Server tetap responsif selama proses, tapi request-nya sendiri bisa lama banget (TrackNet di CPU
++-2,4 menit per detik video), jadi buat frontend pakai `/jobs`.
+
+## Setting terkait (`.env`)
+```
+VIDEO_DETECTOR=tracknet        # atau yolo
+VIDEO_BOUNCE=catboost          # atau repo
+TRACKNET_WEIGHTS=models/tracknet.pt
+CATBOOST_BOUNCE_MODEL=models/ctb_regr_bounce.cbm
+TORCH_DEVICE=auto              # auto | cpu | cuda
+MAX_UPLOAD_MB=500
+KEEP_UPLOADS=false             # true = file video nggak dihapus setelah diproses
+VIDEO_JOB_WORKERS=1
+```
+Video diproses satu per satu (antrian), karena prosesnya berat di CPU dan modelnya dipakai bareng.
