@@ -95,7 +95,7 @@
       "source_url": "https://data.mendeley.com/datasets/75m8vz7jr2/4",
       "doi": "10.17632/75m8vz7jr2.4",
       "version": 4,
-      "download_status": "partial",
+      "download_status": "downloaded_verified",
       "local_directory": "datasets/landing_points/raw_data",
       "download_report": "datasets/landing_points/download_inventory.json",
       "source_manifest": "datasets/landing_points/source_manifest.json",
@@ -120,8 +120,8 @@
       "annotation_audit": "datasets/landing_points/annotation_audit.json",
       "negative_distance_records": 5,
       "paired_view_indices_match_csv": true,
-      "verified_files": 436,
-      "verified_bytes": 2438586710
+      "verified_files": 476,
+      "verified_bytes": 2601104000
     },
     {
       "id": "osl_bounce_localization",
@@ -174,14 +174,17 @@
   "session_checkpoint": {
     "date": "2026-12-03",
     "timezone": "Asia/Jakarta",
-    "state": "paused_by_user",
-    "completed_before_pause": "Mendeley Straight Shot: indoor and outdoor, 234 MP4 + 2 CSV; all source SHA-256 verified",
-    "mendeley_total_verified_files": 436,
-    "mendeley_total_verified_bytes": 2438586710,
-    "mendeley_remaining_files": 40,
-    "remaining_group": "Outdoor Field/Cross-court Shot (20 Side-View + 20 Top-View)",
-    "resume_from": "Tennis-Vision workspace root",
-    "resume_command": "python -B AI-Tennis-Vision/datasets/landing_points/download_mendeley.py --workers 32",
+    "state": "requested_downloads_complete",
+    "completed": "Mendeley version 4: 472 MP4 + 4 CSV; every file size and source SHA-256 verified",
+    "mendeley_total_verified_files": 476,
+    "mendeley_total_verified_bytes": 2601104000,
+    "mendeley_remaining_files": 0,
+    "deferred_by_user": [
+      "roboflow_ball_detection",
+      "osl_bounce_localization",
+      "in_or_out"
+    ],
+    "verification_command": "python -B AI-Tennis-Vision/datasets/landing_points/download_mendeley.py --verify-only",
     "commit_note": "Raw data, model weights and archives are ignored by Git. Scripts, documentation and metadata can be committed.",
     "training_started": false
   }

@@ -4,14 +4,14 @@ Pemeriksaan terakhir: **3 Desember 2026 (Asia/Jakarta)**. Persiapan data ini bel
 
 Inventaris lengkap, sumber, versi, lisensi yang dinyatakan sumber, dan kendala akses tersimpan di [dataset_inventory.json](dataset_inventory.json). Status unduhan Mendeley tersedia di [landing_points/download_inventory.json](landing_points/download_inventory.json).
 
-**Checkpoint berhenti atas permintaan pengguna:** Straight Shot indoor dan outdoor sudah lengkap (234 video + 2 CSV, semua SHA-256 cocok). Secara keseluruhan, 436 dari 476 file Mendeley telah terverifikasi. Tersisa 40 video Outdoor Cross-court Shot. Downloader sudah berhenti; lanjutkan nanti dengan perintah unduhan penuh di bawah. Script, dokumentasi, dan metadata siap di-commit; dataset mentah tetap lokal dan diabaikan oleh Git.
+**Status akhir:** Mendeley versi 4 sudah lengkap: **472 video + 4 CSV**, total **2.601.104.000 byte**. Ukuran dan SHA-256 seluruh 476 file cocok dengan metadata sumber; tidak ada file tersisa atau error unduhan. Downloader telah selesai. Roboflow, OpenSportsLab, dan InOrOut ditunda sesuai permintaan pengguna. Script, dokumentasi, dan metadata siap di-commit; dataset mentah tetap lokal dan diabaikan oleh Git.
 
 | Dataset | Status | Pemeriksaan / kegunaan |
 | --- | --- | --- |
 | TrackNet Tennis | Arsip tersedia; CRC lolos | 19.835 gambar cocok dengan 19.835 baris anotasi pada 95 CSV |
 | Tennis Court Keypoints | Arsip tersedia; CRC lolos | 8.841 gambar cocok dengan anotasi 14 keypoint; 6.630 train dan 2.211 validation |
 | Tennis Ball Detection — Roboflow v1 | Menunggu akses akun | Ekspor YOLOv8; sumber menampilkan 5.743 gambar dan lisensi CC BY 4.0 |
-| Tennis Shot Side-View and Top-View — Mendeley v4 | Lihat laporan unduhan | 472 video berpasangan dan 4 CSV; verifikasi ukuran dan SHA-256 sumber untuk setiap file |
+| Tennis Shot Side-View and Top-View — Mendeley v4 | Lengkap; seluruh SHA-256 lolos | 472 video berpasangan dan 4 CSV, total 2.601.104.000 byte |
 | OpenSportsLab Tennis Localization | Menunggu akses akun | Gated; data pada branch `swing-data`, format Parquet + WebDataset, lisensi sumber AGPL-3.0 |
 | InOrOut | Tautan sumber belum dapat diakses | Kedua ID Google Drive mengembalikan 404 tanpa autentikasi; lisensi belum dinyatakan di README sumber |
 

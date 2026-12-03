@@ -3,18 +3,29 @@
   "doi": "10.17632/75m8vz7jr2.4",
   "version": 4,
   "license_as_declared_by_source": "CC BY 4.0",
-  "status": "partial",
-  "selected_shots": "straight",
+  "status": "downloaded_verified",
+  "selected_shots": "all",
   "dataset_expected_files": 476,
-  "expected_files": 236,
-  "expected_bytes": 1418973342,
-  "verified_files": 236,
-  "verified_bytes": 1418973342,
+  "expected_files": 476,
+  "expected_bytes": 2601104000,
+  "verified_files": 476,
+  "verified_bytes": 2601104000,
   "errors": [],
   "validation_scope": "File sizes and official SHA-256 for every file; video decoding and annotation accuracy not evaluated",
-  "updated_at_utc": "2026-12-03T07:52:16.816830+00:00",
+  "updated_at_utc": "2026-12-03T08:00:02.191296+00:00",
   "selected_scope_complete": true,
   "annotations": [
+    {
+      "path": "Indoor Field - Crosscourt Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 99,
+      "negative_distance_records": 5,
+      "source_sha256": "afba12cef98cfa8f76fb516055caa142bc3fcb4f20d9ac8cd3288efe6cc466ee"
+    },
     {
       "path": "Indoor Field - Straight Shot.csv",
       "header": [
@@ -36,54 +47,24 @@
       "records": 18,
       "negative_distance_records": 0,
       "source_sha256": "2d4d4b4e16be6ce6f8f9ba4046434847b0cf4b1e2a0e199f253d21fca17e3e17"
+    },
+    {
+      "path": "Outdoot Field - Crosscourt Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 20,
+      "negative_distance_records": 0,
+      "source_sha256": "ce085aed73d935ab75188f4834646c24af7dad6328d09cdda36c15dae586c30b"
     }
   ],
   "file_counts": {
-    ".csv": 2,
-    ".mp4": 234
+    ".csv": 4,
+    ".mp4": 472
   },
-  "dataset_verified_files": 436,
-  "dataset_verified_bytes": 2438586710,
-  "pending_files": [
-    "Outdoor Field/Cross-court Shot/Side-View/OCS01.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS02.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS03.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS04.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS05.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS06.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS07.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS08.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS09.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCS10.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT11.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT12.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT13.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT14.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT15.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT16.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT17.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT18.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT19.mp4",
-    "Outdoor Field/Cross-court Shot/Side-View/OCT20.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT01.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT02.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT03.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT04.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT05.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT06.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT07.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT08.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT09.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT10.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT11.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT12.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT13.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT14.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT15.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT16.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT17.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT18.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT19.mp4",
-    "Outdoor Field/Cross-court Shot/Top-View/OCT20.mp4"
-  ]
+  "dataset_verified_files": 476,
+  "dataset_verified_bytes": 2601104000,
+  "pending_files": []
 }
