@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 
 class Point2D(BaseModel):
@@ -20,7 +20,7 @@ class BounceEvent(BaseModel):
     timestamp: float
     pixel_coord: Point2D
     court_coord: Point2D
-    speed_kmh: float
+    speed_kmh: Optional[float] = None  # null = nggak bisa dihitung (bukan 0, bukan angka karangan)
     is_in: bool
     distance_to_line_cm: float
     bounce_index: int
@@ -34,13 +34,13 @@ class ShotMetric(BaseModel):
 
 
 class AnalysisSummary(BaseModel):
-    total_shots: int
+    total_shots: Optional[int] = None  # null = belum dihitung (deteksi pukulan belum ada)
     total_bounces: int
     in_count: int
     out_count: int
     in_percentage: float
-    max_speed_kmh: float
-    avg_speed_kmh: float
+    max_speed_kmh: Optional[float] = None
+    avg_speed_kmh: Optional[float] = None
 
 
 class VideoAnalysisResponse(BaseModel):
@@ -52,3 +52,5 @@ class VideoAnalysisResponse(BaseModel):
     bounces: List[BounceEvent]
     summary: AnalysisSummary
     trajectory_sample: List[TrajectoryPoint]
+    # Info cara hasil ini dibuat (detector, metode bounce, kalibrasi, peringatan, waktu proses).
+    pipeline: Optional[Dict[str, Any]] = None

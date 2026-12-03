@@ -20,6 +20,18 @@ class Settings(BaseSettings):
     BALL_CONF_THRESHOLD: float = 0.20
     TRACKER_BUFFER_SIZE: int = 30
 
+    # Pipeline mode VIDEO (upload). Mode live TIDAK memakai setting ini.
+    # VIDEO_DETECTOR: "tracknet" | "yolo"   (tracknet otomatis fallback ke yolo kalau bobot nggak ada)
+    # VIDEO_BOUNCE:   "catboost" | "repo"   (catboost otomatis fallback ke repo kalau model nggak ada)
+    VIDEO_DETECTOR: str = "tracknet"
+    VIDEO_BOUNCE: str = "catboost"
+    TRACKNET_WEIGHTS: str = "models/tracknet.pt"
+    CATBOOST_BOUNCE_MODEL: str = "models/ctb_regr_bounce.cbm"
+    TORCH_DEVICE: str = "auto"              # "auto" | "cpu" | "cuda"
+    VIDEO_TRAJECTORY_SAMPLE_MAX: int = 300  # jumlah maksimum titik trajectory_sample (diambil merata)
+    VIDEO_SPEED_MIN_KMH: float = 5.0        # di luar rentang ini speed dianggap nggak valid -> null
+    VIDEO_SPEED_MAX_KMH: float = 260.0
+
     # ITF Standard Court Dimensions (in meters)
     # Origin (0,0) is at the center of the court (at the net)
     COURT_LENGTH: float = 23.77       # Total length: 78 feet
