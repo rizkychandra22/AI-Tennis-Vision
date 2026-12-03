@@ -51,6 +51,14 @@ Dataset TrackNet `game1`, Clip1 + Clip10 (316 frame, 8 bounce), toleransi 7 px, 
 | ORACLE (posisi asli label) | repo | 2 / 8 | 4 | 28,6% |
 | ORACLE (posisi asli label) | CatBoost | 7 / 8 | 0 | 93,3% |
 
+**Deteksi lapangan** (`test_court.py`, TennisCourtDetector pretrained, game1/Clip1, 5 frame)
+
+| Titik ketemu | Error konsistensi | Geser pojok antar frame | Waktu |
+| --- | --- | --- | --- |
+| 14/14 di semua frame | 1,1-1,9 px | 0,7 px | +-1,3 s/frame (CPU) |
+
+Pembanding: tebakan `set_default_perspective` di `court.py` meleset 100-180 px dari pojok aslinya di klip ini.
+
 ## Catatan penting
 
 1. **Data bocor:** TrackNet & CatBoost pretrained dilatih pakai dataset TrackNet ini juga, jadi skor di atas kemungkinan terlalu bagus. Perlu tes di video yang belum pernah dilihat model (idealnya rekaman HP).

@@ -112,6 +112,8 @@ def main():
     pl = res.pipeline or {}
     print(f"detector={pl.get('detector')}  bounce={pl.get('bounce_method')}  device={pl.get('device')}  "
           f"kalibrasi={pl.get('calibration')}")
+    if pl.get("court"):
+        print(f"lapangan: {pl['court']}")
     print(f"waktu proses: {pl.get('processing_seconds')} s ({pl.get('processing_fps')} fps)")
     print(f"frame ada bola: {pl.get('frames_with_ball')} (label: {gt_ball})")
     print(f"bounce: {tp}/{len(gt_b)} benar, {len(fp)} salah ({fp_hit} di momen pukulan), {len(fn)} kelewat")

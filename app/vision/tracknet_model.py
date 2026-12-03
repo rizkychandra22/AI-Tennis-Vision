@@ -26,12 +26,14 @@ class ConvBlock(nn.Module):
 
 
 class BallTrackerNet(nn.Module):
-    """Input: 3 frame RGB berurutan (9 channel) 640x360. Output: heatmap 256 kelas per pixel."""
+    """Default: input 3 frame RGB berurutan (9 channel) 640x360, output heatmap 256 kelas per pixel (bola).
+    Arsitektur yang sama juga dipakai TennisCourtDetector: in_channels=3 (1 frame), out_channels=15 (titik lapangan).
+    """
 
-    def __init__(self, out_channels: int = 256):
+    def __init__(self, out_channels: int = 256, in_channels: int = 9):
         super().__init__()
         self.out_channels = out_channels
-        self.conv1 = ConvBlock(9, 64)
+        self.conv1 = ConvBlock(in_channels, 64)
         self.conv2 = ConvBlock(64, 64)
         self.pool1 = nn.MaxPool2d(kernel_size=2, stride=2)
         self.conv3 = ConvBlock(64, 128)

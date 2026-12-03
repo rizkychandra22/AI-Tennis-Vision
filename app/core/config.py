@@ -32,6 +32,13 @@ class Settings(BaseSettings):
     VIDEO_SPEED_MIN_KMH: float = 5.0        # di luar rentang ini speed dianggap nggak valid -> null
     VIDEO_SPEED_MAX_KMH: float = 260.0
 
+    # Kalibrasi lapangan otomatis (mode video). Dipakai kalau calibration_corners nggak dikirim.
+    VIDEO_COURT_AUTO: bool = True
+    COURT_WEIGHTS: str = "models/court_model.pt"
+    VIDEO_COURT_SAMPLES: int = 5             # jumlah frame (tersebar sepanjang video) yang dideteksi
+    VIDEO_COURT_MAX_JITTER_PX: float = 15.0  # pojok geser lebih dari ini antar frame -> dianggap gagal (kamera gerak?)
+    VIDEO_COURT_REFINE: bool = True
+
     # Upload & job background (mode video)
     MAX_UPLOAD_MB: int = 500                # upload lebih besar ditolak (413)
     KEEP_UPLOADS: bool = False              # False = file video dihapus setelah diproses

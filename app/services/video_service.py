@@ -93,6 +93,31 @@ class VideoService:
     # Helper
     # ------------------------------------------------------------------ #
     @staticmethod
+    def _auto_calibrate(video_path: str, court: CourtModel, warnings: List[str]):
+        """Deteksi lapangan otomatis. Return (calibration_name | None, info | None). None = gagal -> pakai tebakan."""
+        if not settings.VIDEO_COURT_AUTO:
+            return None, None
+        try:
+            from app.vision.court_detector import CourtDetector, auto_calibrate
+            det = CourtDetector(settings.COURT_WEIGHTS, settings.TORCH_DEVICE, refine=settings.VIDEO_COURT_REFINE)
+            info = auto_calibrate(video_path, det, settings.VIDEO_COURT_SAMPLES)
+        except Exception as e:
+            msg = f"Deteksi lapangan otomatis tidak bisa dipakai ({type(e).__name__}: {e})"
+            warnings.append(msg)
+            logger.warning(msg)
+            return None, None
+        min_ok = max(2, (info["frames_tried"] + 1) // 2)
+        if info["corners"] is None or info["frames_ok"] < min_ok:
+            warnings.append(f"Lapangan cuma kedeteksi di {info['frames_ok']}/{info['frames_tried']} frame sampel")
+            return None, info
+        if info["jitter_px"] is not None and info["jitter_px"] > settings.VIDEO_COURT_MAX_JITTER_PX:
+            warnings.append(f"Posisi lapangan antar frame geser {info['jitter_px']} px "
+                            f"(batas {settings.VIDEO_COURT_MAX_JITTER_PX}); kamera kemungkinan bergerak")
+            return None, info
+        court.set_homography_from_corners(info["corners"])
+        return "auto_court_detector", info
+
+    @staticmethod
     def _video_id_from_path(video_path: str) -> str:
         stem = os.path.splitext(os.path.basename(video_path))[0]
         try:
@@ -162,14 +187,18 @@ class VideoService:
         duration = total_frames / fps if fps > 0 else 0.0
 
         court = CourtModel()
+        court_info = None
         if custom_corners and len(custom_corners) == 4:
             court.set_homography_from_corners(custom_corners)
             calibration = "manual_corners"
+            court_info = {"corners": [list(map(float, c)) for c in custom_corners]}
         else:
-            court.set_default_perspective(width, height)
-            calibration = "default_perspective"
-            warnings.append("Tanpa calibration_corners: posisi lapangan ditebak, "
-                            "court_coord & IN/OUT belum bisa dipercaya")
+            calibration, court_info = self._auto_calibrate(video_path, court, warnings)
+            if calibration is None:
+                court.set_default_perspective(width, height)
+                calibration = "default_perspective"
+                warnings.append("Posisi lapangan ditebak (tanpa calibration_corners & deteksi otomatis gagal/mati): "
+                                "court_coord & IN/OUT belum bisa dipercaya")
 
         detector, detector_name, device = self._make_detector(warnings)
         bounce_fn, bounce_name = self._make_bounce(warnings)
@@ -258,6 +287,7 @@ class VideoService:
             "detector": detector_name,
             "bounce_method": bounce_name,
             "calibration": calibration,
+            "court": court_info,
             "speed_method": "instant_pre_bounce (sementara, bisa meleset karena bola melayang)",
             "device": device,
             "frames_processed": n_frames,
