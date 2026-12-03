@@ -18,6 +18,8 @@ ENV/
 *.rar
 *.7z
 *.gz
+*.part
+datasets/**/.download.lock
 
 # Model weights & binary checkpoints (CRITICAL)
 models/*
