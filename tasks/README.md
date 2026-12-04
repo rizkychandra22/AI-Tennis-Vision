@@ -24,6 +24,20 @@ Keberadaan modul API/vision dicatat sebagai baseline kode pada dokumen arsitektu
 
 ## Prioritas yang diusulkan
 
+### Fokus Rizky Chandra: live streaming
+
+Jalur video rekaman/upload dikerjakan **Prima Pratama**. Jalur live saat permainan berlangsung dikerjakan **Rizky Chandra** dan menjadi fokus pendampingan asisten. Pembagian ini tidak menandai implementasi sebagai selesai.
+
+1. B04/B05: pisahkan state per sesi dan gunakan dasar waktu capture yang jelas.
+2. B01–B03 dan B08: pastikan hasil vision live valid serta koordinasikan perubahan modul bersama dengan jalur video.
+3. I02 dan B06: sambungkan kamera, kalibrasi sesi, telemetry, antrean frame, reconnect, dan pelepasan resource.
+4. I05: tetapkan transport berdasarkan perangkat; lengkapi ingest jika WebRTC atau RTSP dipilih.
+5. D05 dan V01–V03: uji rekaman/sumber kamera yang mewakili penggunaan live, akurasi hasil, latensi, dan kestabilan sesi.
+
+I01 dan implementasi pemrosesan video I03 menjadi tanggung jawab Prima Pratama. Pengujian bahwa upload tidak menghambat live serta kontrak modul vision/hasil merupakan pekerjaan integrasi bersama Prima Pratama dan Rizky Chandra. Penyimpanan rekaman sesi live masih perlu ditentukan cakupannya.
+
+### Prioritas keseluruhan proyek
+
 1. **P1:** B01–B05: kebenaran angka, tracking, kalibrasi, isolasi sesi, dan waktu.
 2. **P1:** B06–B08 dan I03: input/resource, penyimpanan, penyatuan pipeline, dan pemrosesan video tanpa memblokir live.
 3. **P1:** D04–D06 dan M01–M06: kesiapan data, baseline model, serta evaluasi tujuh fitur.

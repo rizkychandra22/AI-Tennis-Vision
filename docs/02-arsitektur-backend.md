@@ -25,6 +25,24 @@ flowchart TD
 
 ## Pembagian tanggung jawab
 
+### Pembagian tim dan batas integrasi
+
+Arahan pengguna pada **4 Desember 2026** membagi pengerjaan menjadi dua jalur:
+
+| Jalur | Penanggung jawab | Bagian utama |
+| --- | --- | --- |
+| Video rekaman/upload | Prima Pratama | `app/api/analysis.py`, `app/services/video_service.py`, alur upload/pemrosesan/hasil |
+| Live streaming saat permainan berlangsung | Rizky Chandra | `app/api/live.py`, `app/services/live_service.py`, `app/streaming/`, integrasi kamera dan telemetry live |
+| Integrasi bersama | Prima Pratama dan Rizky Chandra | `app/vision/`, schema hasil, konfigurasi/model/dataset, router aplikasi, dan penyimpanan hasil yang digunakan kedua jalur |
+
+`app/vision/pipeline.py` saat ini digunakan jalur live; modul vision di dalamnya juga digunakan jalur video. Perbaikan modul bersama perlu memperhitungkan kedua pemanggil. Pipeline bersama pada diagram target berarti berbagi implementasi; state tracker, lintasan, kalibrasi, dan timestamp harus tetap terpisah untuk setiap video atau sesi live.
+
+Batas integrasi yang perlu disepakati adalah format frame dan timestamp beserta satuannya, identitas sumber/sesi, versi kalibrasi/model, bentuk event kontak/IN-OUT/kecepatan, serta representasi hasil yang belum tersedia. Pemrosesan upload harus tidak menghambat penerimaan frame live. Detail kontrak tersebut masih pekerjaan implementasi, bukan API baru yang sudah aktif.
+
+Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak menetapkan WebRTC/RTSP sebagai transport final dan belum menetapkan apakah video live harus disimpan sebagai file rekaman. Alur live yang sudah menerima frame saat ini adalah WebSocket JPEG; WebRTC baru signaling.
+
+### Pemetaan modul saat ini
+
 | Lokasi | Tanggung jawab sekarang |
 | --- | --- |
 | [app/main.py](../app/main.py) | Membuat aplikasi, CORS, direktori runtime, dan memasang router |

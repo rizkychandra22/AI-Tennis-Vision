@@ -6,6 +6,17 @@ Backend analisis permainan tenis berbasis Python, FastAPI, dan computer vision. 
 
 [Dokumentasi](docs/README.md) · [Progres dan tugas](tasks/README.md) · [Inventaris dataset](datasets/README.md)
 
+## Pembagian pengerjaan
+
+Pembagian tim per 4 Desember 2026:
+
+| Jalur | Penanggung jawab | Ruang lingkup |
+| --- | --- | --- |
+| Video rekaman/upload | Prima Pratama | Menerima file video, memproses rekaman, dan menyediakan hasil analisis |
+| Live streaming permainan | Rizky Chandra | Menerima kamera saat permainan berlangsung, mengelola sesi/kalibrasi, dan mengirim hasil analisis live |
+
+Fokus pengerjaan di workspace bersama asisten adalah jalur **live streaming**. Dataset, model, modul vision, dan kontrak hasil menjadi komponen integrasi bersama. Batas modul dan dependensinya dijelaskan pada [arsitektur backend](docs/02-arsitektur-backend.md); urutan pekerjaan live ada di [indeks tasks](tasks/README.md). Transport live final serta kebutuhan menyimpan rekaman sesi belum ditetapkan oleh pembagian ini.
+
 ## Fitur yang dituju
 
 | Fitur | Tujuan |

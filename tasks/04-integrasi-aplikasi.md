@@ -2,7 +2,11 @@
 
 [Indeks tasks](README.md) · [Alur bisnis](../docs/05-alur-bisnis.md) · [API aktif](../docs/06-kontrak-api.md). Status: **belum selesai**.
 
+Pembagian tim per 4 Desember 2026: **Rizky Chandra** mengerjakan **live streaming permainan**; **Prima Pratama** mengerjakan **video rekaman/upload**. Model, modul vision, dan kontrak hasil menjadi titik integrasi bersama.
+
 ## I01 — Upload hingga hasil nyata
+
+Penanggung jawab jalur: **Prima Pratama (video)**.
 
 Prioritas: P1. Dependensi: B01, B03, B06, B07; kontrak pemrosesan I03.
 
@@ -16,6 +20,8 @@ Kriteria selesai: alur tidak berhenti pada alert; ID dan metrik tampilan berasal
 
 ## I02 — Kamera live dan protokol per sesi
 
+Penanggung jawab jalur: **Rizky Chandra (live streaming)**.
+
 Prioritas: P1. Dependensi: B04, B05, B06, B08.
 
 - [ ] Hubungkan sumber frame kamera dengan transport yang dipilih dan definisikan timestamp capture.
@@ -26,6 +32,8 @@ Prioritas: P1. Dependensi: B04, B05, B06, B08.
 Kriteria selesai: telemetry dan lifecycle bisa diikuti per sesi, latensi diukur, dan frontend menunjukkan keadaan koneksi sebenarnya.
 
 ## I03 — Pekerjaan video tanpa memblokir server
+
+Penanggung jawab jalur: **Prima Pratama (video)**; pengujian dampak terhadap live dilakukan bersama Rizky Chandra.
 
 Prioritas: P1. Dependensi: keputusan eksekusi worker dan kontrak API; B07 untuk persistensi.
 
@@ -39,6 +47,8 @@ Kriteria selesai: request lain tidak tertahan oleh satu analisis video, dan clie
 
 ## I04 — Riwayat, identitas sumber, dan akses hasil
 
+Penanggung jawab: **Prima Pratama dan Rizky Chandra**, mengikuti jenis sumber hasil. Kebutuhan riwayat/rekaman live belum ditetapkan.
+
 Prioritas: P1/P2 sesuai keputusan produk. Dependensi: B06, B07, I01.
 
 - [ ] Putuskan kebutuhan daftar riwayat, pagination, retensi/penghapusan, dan akses antar pengguna.
@@ -50,6 +60,8 @@ Prioritas: P1/P2 sesuai keputusan produk. Dependensi: B06, B07, I01.
 Kriteria selesai: riwayat berasal dari penyimpanan nyata, akses sesuai kebutuhan yang disepakati, dan metadata input tidak tertukar dengan UUID internal.
 
 ## I05 — WebRTC dan RTSP
+
+Penanggung jawab jalur: **Rizky Chandra (live streaming)**. Pemilihan transport masih terbuka.
 
 Prioritas: P2. Status: **rencana, cakupan transport perlu dipastikan**. Dependensi: I02 dan keputusan mode live.
 
