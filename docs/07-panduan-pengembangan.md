@@ -2,6 +2,30 @@
 
 [Indeks](README.md) · [Daftar tugas](../tasks/README.md).
 
+## Alur branch tim
+
+`development` adalah tempat integrasi bersama **Prima Pratama (video)** dan **Rizky Chandra (live streaming)**. Pengerjaan fitur dilakukan pada branch terpisah yang dibuat dari `development`; hasil integrasi yang sudah diuji kemudian masuk ke `main`.
+
+```text
+development → feat/live-session-isolation → PR → development
+development → feat/<nama-fitur-video>      → PR → development
+development → pengujian integrasi dan rilis       → PR → main
+```
+
+Branch backend pertama Rizky sudah dibuat pada 4 Desember 2026: **`feat/live-session-isolation`**, dari commit `f1c0e6a` pada `development`. Lingkupnya B04: state dan lifecycle sesi live. Nama branch video pada diagram adalah pola penamaan, bukan branch yang sudah dibuat. Kebijakan ini merupakan alur kerja tim; konfigurasi branch protection remote belum diperiksa atau diubah.
+
+Untuk fitur berikutnya, jalankan dari root backend saat working tree bersih dan pekerjaan sebelumnya sudah disimpan:
+
+```powershell
+git switch development
+git pull --ff-only origin development
+git switch -c feat/<nama-fitur>
+```
+
+Ganti `<nama-fitur>` dengan nama konkret sebelum menjalankan perintah. Kerjakan satu lingkup yang dapat direview, jalankan pengujian sesuai perubahan, perbarui docs/tasks, lalu commit pada branch fitur. Saat siap berbagi, push branch tersebut dan buat PR dengan target `development`. Perubahan pada modul vision/schema bersama perlu menjelaskan dampaknya untuk jalur video maupun live dan ditinjau bersama.
+
+Sebelum penggabungan, selaraskan branch fitur dengan perubahan terbaru `development` dan ulangi pemeriksaan yang terdampak. Hindari force-push pada `development`/`main`. PR `development` ke `main` dilakukan setelah pengujian integrasi video dan live serta pemeriksaan rilis V04. Pembuatan branch fitur tidak melakukan merge, commit, atau push otomatis.
+
 ## Menjalankan backend lokal
 
 Jalankan dari root **`AI-Tennis-Vision`**, bukan root repository frontend atau parent `Tennis-Vision`. Direktori upload, hasil, model, dan `.env` sekarang bergantung pada working directory.
@@ -30,7 +54,7 @@ python -B datasets/landing_points/download_mendeley.py --verify-only
 
 Untuk melanjutkan unduhan yang terputus pada masa mendatang, gunakan script yang sama tanpa `--verify-only`. Ia memeriksa checksum file yang sudah ada, melanjutkan `.part`, dan mengunci proses agar tidak berjalan ganda. Laporan unduhan diperbarui ketika dijalankan; perbarui juga ringkasan dokumentasi bila status berubah.
 
-TrackNet dan Court Keypoints masih berupa arsip. Ekstraksi serta pembentukan struktur training adalah task D04. Jangan mengubah data asli saat melakukan normalisasi anotasi; hasil turunan harus mempunyai metadata asal.
+TrackNet dan Court Keypoints sudah diekstrak; manifest, split, dan loader tersedia pada [panduan data eksperimen](../datasets/prepared/README.md). Persiapan teknis D04 telah selesai, sedangkan review lanjutan kontak/sinkronisasi dan pengelompokan kamera masih terbuka. Jangan mengubah data asli saat melakukan normalisasi anotasi; hasil turunan harus mempunyai metadata asal.
 
 ## Pemeriksaan sesuai jenis perubahan
 

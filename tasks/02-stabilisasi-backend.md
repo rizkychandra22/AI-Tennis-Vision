@@ -38,6 +38,8 @@ Kriteria selesai: input gagal tidak mengembalikan `calibrated=true` dan tidak me
 
 Prioritas: P1. Dependensi: identitas `session_id` yang sudah ada. Rancang pengikatan kalibrasi terlebih dahulu, kemudian gunakan kontrak tersebut pada I02.
 
+Penanggung jawab: **Rizky Chandra**. Tahap implementasi pertama jalur live, pada branch **`feat/live-session-isolation`** dari `development`. Status: branch disiapkan; implementasi belum selesai. Target penggabungan melalui PR adalah `development`.
+
 - [ ] Buat pipeline/tracker/kalibrasi/counter terpisah untuk setiap sumber.
 - [ ] Ikat perubahan kalibrasi ke sesi yang dimaksud.
 - [ ] Bersihkan state dan resource pada disconnect, timeout, dan penutupan aplikasi.

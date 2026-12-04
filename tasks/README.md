@@ -28,11 +28,18 @@ Keberadaan modul API/vision dicatat sebagai baseline kode pada dokumen arsitektu
 
 Jalur video rekaman/upload dikerjakan **Prima Pratama**. Jalur live saat permainan berlangsung dikerjakan **Rizky Chandra** dan menjadi fokus pendampingan asisten. Pembagian ini tidak menandai implementasi sebagai selesai.
 
-1. B04/B05: pisahkan state per sesi dan gunakan dasar waktu capture yang jelas.
-2. B01–B03 dan B08: pastikan hasil vision live valid serta koordinasikan perubahan modul bersama dengan jalur video.
-3. I02 dan B06: sambungkan kamera, kalibrasi sesi, telemetry, antrean frame, reconnect, dan pelepasan resource.
-4. I05: tetapkan transport berdasarkan perangkat; lengkapi ingest jika WebRTC atau RTSP dipilih.
-5. D05 dan V01–V03: uji rekaman/sumber kamera yang mewakili penggunaan live, akurasi hasil, latensi, dan kestabilan sesi.
+| Urutan | Pekerjaan | Hasil yang harus dibuktikan |
+| --- | --- | --- |
+| 1 | **B04 — isolasi sesi live** | Dua sesi memiliki tracker, kalibrasi, counter, dan lifecycle terpisah; disconnect/reconnect tidak mewarisi state lama |
+| 2 | B02, B03, B01 — kebenaran hasil dasar | Prediksi berhenti ketika deteksi lama hilang, kalibrasi invalid ditolak, dan kecepatan tanpa bukti tidak diisi angka acak |
+| 3 | B05 — kontrak waktu | Timestamp capture dan waktu server dibedakan; frame gap/interval tidak seragam ditangani; selaraskan schema dengan Prima |
+| 4 | I02 dan B06 — kamera sampai telemetry | Kamera mengirim frame/timestamp ke sesi yang benar, hasil tampil live, antrean dibatasi, reconnect dan cleanup diuji |
+| 5 | B08 dan integrasi dengan I03 | Kontrak vision video/live konsisten dan pemrosesan video milik Prima tidak menghambat live |
+| 6 | M01–M06, D05, V01–V03 sesuai dependensi | Evaluasi baseline/model pada sumber kamera yang relevan, uji akurasi, latensi, frame drop, dan kestabilan sesi |
+
+**Mulai dari B04** pada branch backend **`feat/live-session-isolation`**, dibuat dari `development` commit `f1c0e6a`. Branch sudah tersedia; implementasi B04 belum dinyatakan selesai. Selesaikan dan review lingkup ini sebelum membuat branch fitur berikutnya. Panduan PR dan integrasi: [alur branch tim](../docs/07-panduan-pengembangan.md#alur-branch-tim).
+
+WebSocket JPEG yang sudah ada dapat dipakai sebagai baseline awal I02. Keputusan transport final I05 mengikuti perangkat dan kebutuhan latensi pada V01; WebRTC/RTSP hanya diimplementasikan jika dipilih. Penetapan skenario V01 dapat berjalan sejak awal agar pengujian tidak menunggu akhir proyek.
 
 I01 dan implementasi pemrosesan video I03 menjadi tanggung jawab Prima Pratama. Pengujian bahwa upload tidak menghambat live serta kontrak modul vision/hasil merupakan pekerjaan integrasi bersama Prima Pratama dan Rizky Chandra. Penyimpanan rekaman sesi live masih perlu ditentukan cakupannya.
 

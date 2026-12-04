@@ -17,6 +17,8 @@ Pembagian tim per 4 Desember 2026:
 
 Fokus pengerjaan di workspace bersama asisten adalah jalur **live streaming**. Dataset, model, modul vision, dan kontrak hasil menjadi komponen integrasi bersama. Batas modul dan dependensinya dijelaskan pada [arsitektur backend](docs/02-arsitektur-backend.md); urutan pekerjaan live ada di [indeks tasks](tasks/README.md). Transport live final serta kebutuhan menyimpan rekaman sesi belum ditetapkan oleh pembagian ini.
 
+Pengerjaan dimulai dari **B04: isolasi sesi live**, pada branch backend `feat/live-session-isolation`. Alur tim: **branch fitur → PR ke `development` → pengujian integrasi → PR ke `main`**. Lihat [panduan branch](docs/07-panduan-pengembangan.md#alur-branch-tim).
+
 ## Fitur yang dituju
 
 | Fitur | Tujuan |
