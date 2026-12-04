@@ -19,7 +19,7 @@ class Settings(BaseSettings):
 
     # Model & Vision
     YOLO_MODEL_NAME: str = "yolov8n.pt"
-    BALL_CONF_THRESHOLD: float = 0.20
+    BALL_CONF_THRESHOLD: float = 0.35
     TRACKER_BUFFER_SIZE: int = 30
 
     # ITF Standard Court Dimensions (in meters)
