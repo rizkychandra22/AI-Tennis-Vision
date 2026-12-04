@@ -37,7 +37,7 @@ Jalur video rekaman/upload dikerjakan **Prima Pratama**. Jalur live saat permain
 | 5 | B08 dan integrasi dengan I03 | Kontrak vision video/live konsisten dan pemrosesan video milik Prima tidak menghambat live |
 | 6 | M01–M06, D05, V01–V03 sesuai dependensi | Evaluasi baseline/model pada sumber kamera yang relevan, uji akurasi, latensi, frame drop, dan kestabilan sesi |
 
-Branch induk **`feat/live-session-isolation`** sudah tersedia dari `development` commit `f1c0e6a`. Induk ini memuat [ketentuan umum live](../docs/08-live-streaming.md). Implementasi dimulai dari B04 pada branch turunan `feat/live-session-state`, setelah perubahan induk disimpan. Setiap branch turunan diajukan ke induk; induk diajukan ke `development` setelah integrasi live diuji. Panduan: [alur branch tim](../docs/07-panduan-pengembangan.md#alur-branch-tim).
+Branch induk **`feat/live-stream`** sudah tersedia dari `development` commit `f1c0e6a`. Induk ini memuat [ketentuan umum live](../docs/08-live-streaming.md). Implementasi dimulai dari B04 pada branch turunan `feat/live-session-state`, setelah perubahan induk disimpan. Setiap branch turunan diajukan ke induk; induk diajukan ke `development` setelah integrasi live diuji. Panduan: [alur branch tim](../docs/07-panduan-pengembangan.md#alur-branch-tim).
 
 Pengujian model: **M01** untuk smoke test dan baseline bobot, **M02–M06** untuk pengujian tiap fitur vision, **V02** untuk regresi/integrasi live, dan **V03** untuk akurasi serta latensi sistem pada data kamera HP yang terpisah. Kriteria dan perangkat ditetapkan lebih awal pada **V01**; hasil eksperimen dicatat sebelum model dipakai sebagai klaim fitur.
 

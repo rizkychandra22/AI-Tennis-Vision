@@ -4,10 +4,10 @@
 
 ## Alur branch tim
 
-`development` adalah tempat integrasi bersama **Prima Pratama (video)** dan **Rizky Chandra (live streaming)**. Branch induk live `feat/live-session-isolation` dibuat dari `development` untuk ketentuan umum dan integrasi fitur live. Setiap fitur spesifik live dibuat dari induk tersebut. Hasil integrasi yang sudah diuji masuk ke `development`, lalu ke `main`.
+`development` adalah tempat integrasi bersama **Prima Pratama (video)** dan **Rizky Chandra (live streaming)**. Branch induk live `feat/live-stream` dibuat dari `development` untuk ketentuan umum dan integrasi fitur live. Setiap fitur spesifik live dibuat dari induk tersebut. Hasil integrasi yang sudah diuji masuk ke `development`, lalu ke `main`.
 
 ```text
-development → feat/live-session-isolation (induk live)
+development → feat/live-stream (induk live)
                      ├─ feat/live-session-state → PR ke induk live
                      ├─ feat/live-frame-timing → PR ke induk live
                      └─ feat/live-model-integration → PR ke induk live
@@ -21,11 +21,11 @@ Branch induk live dibuat pada 4 Desember 2026 dari commit `f1c0e6a` pada `develo
 Untuk fitur live berikutnya, simpan dahulu perubahan induk dalam commit, lalu jalankan dari root backend saat working tree bersih:
 
 ```powershell
-git switch feat/live-session-isolation
+git switch feat/live-stream
 git switch -c feat/<nama-fitur-live>
 ```
 
-Ganti `<nama-fitur-live>` dengan nama konkret sebelum menjalankan perintah. Kerjakan satu lingkup yang dapat direview, jalankan pengujian sesuai perubahan, perbarui docs/tasks, lalu commit pada branch fitur. Saat siap berbagi, push branch tersebut dan buat PR dengan target **`feat/live-session-isolation`**. Branch induk kemudian diajukan ke `development` setelah fitur live yang diperlukan lolos pemeriksaan. Branch fitur video Prima dapat dibuat dari `development` sesuai alur tim. Perubahan pada modul vision/schema bersama perlu menjelaskan dampaknya untuk kedua jalur dan ditinjau bersama.
+Ganti `<nama-fitur-live>` dengan nama konkret sebelum menjalankan perintah. Kerjakan satu lingkup yang dapat direview, jalankan pengujian sesuai perubahan, perbarui docs/tasks, lalu commit pada branch fitur. Saat siap berbagi, push branch tersebut dan buat PR dengan target **`feat/live-stream`**. Branch induk kemudian diajukan ke `development` setelah fitur live yang diperlukan lolos pemeriksaan. Branch fitur video Prima dapat dibuat dari `development` sesuai alur tim. Perubahan pada modul vision/schema bersama perlu menjelaskan dampaknya untuk kedua jalur dan ditinjau bersama.
 
 Sebelum penggabungan, selaraskan branch turunan dengan induk dan selaraskan induk dengan perubahan terbaru `development`; ulangi pemeriksaan yang terdampak. Hindari force-push pada branch bersama. PR `development` ke `main` dilakukan setelah pengujian integrasi video dan live serta pemeriksaan rilis V04. Pembuatan branch fitur tidak melakukan merge, commit, atau push otomatis.
 
