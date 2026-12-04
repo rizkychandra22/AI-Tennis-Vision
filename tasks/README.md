@@ -12,7 +12,7 @@ Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` be
 | [01 — Persiapan data](01-persiapan-data.md) | Persiapan teknis data lokal selesai; validasi lanjutan terbuka | Ekstraksi, decode, split/loader selesai; sinkronisasi/kontak, data HP, dan ketentuan upstream masih terbuka |
 | [02 — Stabilisasi backend](02-stabilisasi-backend.md) | Belum selesai | Masalah review belum diperbaiki hanya karena sudah didokumentasikan |
 | [03 — Model dan pipeline](03-model-dan-pipeline.md) | Belum selesai | Model tambahan belum terintegrasi atau dievaluasi pada proyek |
-| [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | UI masih prototipe, live belum terisolasi, WebRTC belum memproses track |
+| [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | UI masih prototipe, isolasi live sedang dikerjakan, WebRTC belum memproses track |
 | [05 — Validasi dan rilis](05-validasi-dan-rilis.md) | Belum selesai | Belum ada hasil penerimaan end-to-end atau persetujuan rilis |
 
 ## Bukti yang sudah tersedia

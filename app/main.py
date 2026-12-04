@@ -1,20 +1,31 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.router import api_router
+from app.services.live_service import live_service
+from app.streaming.session_manager import session_manager
 
 # Ensure runtime directories exist
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
 os.makedirs(settings.RESULTS_DIR, exist_ok=True)
 os.makedirs(settings.MODELS_DIR, exist_ok=True)
 
+@asynccontextmanager
+async def lifespan(_app):
+    yield
+    live_service.close_all()
+    session_manager.close_all()
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="Backend AI & Computer Vision service for Tennis Vision - automated match analysis, ball tracking, speed estimation, and IN/OUT bounce classification.",
     docs_url="/docs",
-    redoc_url="/redoc"
+    redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 # CORS setup for React / Vite frontend and mobile clients

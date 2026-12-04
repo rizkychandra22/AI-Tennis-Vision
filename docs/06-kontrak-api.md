@@ -11,7 +11,7 @@ Snapshot kode: **3 Desember 2026**. [Indeks](README.md). Ini mendokumentasikan p
 | POST | `/api/v1/analysis/analyze` | Upload dan proses video hingga hasil tersedia |
 | GET | `/api/v1/analysis/result/{video_id}` | Baca hasil dari cache atau JSON |
 | GET | `/api/v1/analysis/sample` | Respons demonstrasi statis; bukan analisis input |
-| POST | `/api/v1/live/calibrate` | Mengubah kalibrasi global live |
+| POST | `/api/v1/live/calibrate` | Mengubah kalibrasi sesi live berdasarkan `session_id` |
 | GET | `/api/v1/live/sessions` | Daftar metadata sesi aktif pada proses server tersebut |
 | POST | `/api/v1/live/webrtc/offer` | Negosiasi SDP |
 | WebSocket | `/api/v1/live/ws` | JPEG biner, pesan kontrol, dan telemetry |
@@ -71,6 +71,7 @@ Body `POST /api/v1/live/calibrate`:
 
 ```json
 {
+  "session_id": "id-dari-event-session_started",
   "corners": [
     {"x": 360, "y": 300},
     {"x": 920, "y": 300},
@@ -80,7 +81,7 @@ Body `POST /api/v1/live/calibrate`:
 }
 ```
 
-Jika jumlah titik bukan empat, handler mengembalikan `{"success":false,"error":"Exactly 4 corners are required."}` dengan status HTTP default 200. Jumlah empat belum menjamin geometri valid. Kalibrasi ini belum terikat pada `session_id`.
+Jika jumlah titik bukan empat, handler mengembalikan `{"success":false,"error":"Exactly 4 corners are required."}` dengan status HTTP default 200. ID sesi yang tidak aktif/tidak dikenal menghasilkan 404. Jumlah empat belum menjamin geometri valid; validasi homografi ditangani pada B03.
 
 WebSocket menerima JPEG sebagai pesan biner. Pesan teks `ping` dibalas `pong`. Kontrol kalibrasi menggunakan bentuk berikut:
 
@@ -88,11 +89,11 @@ WebSocket menerima JPEG sebagai pesan biner. Pesan teks `ping` dibalas `pong`. K
 {"action":"calibrate","corners":[{"x":360,"y":300},{"x":920,"y":300},{"x":1120,"y":610},{"x":160,"y":610}]}
 ```
 
-Respons frame mengikuti `LiveFrameTelemetry`: `frame_idx`, `timestamp`, `ball_detected`, `current_speed_kmh`, `bounce_detected`, `last_bounce`, dan `recent_trajectory`. Daftar lintasan terbaru dibatasi 20 titik oleh service. Waktu adalah epoch detik dari server. `current_speed_kmh` sekarang dihitung pada event bounce dan bernilai nol pada frame biasa; bukan pembacaan kecepatan kontinu.
+Setelah koneksi terbuka, server lebih dahulu mengirim `{"event":"session_started","session_id":"..."}`. Client memakai ID tersebut pada kontrol HTTP. Kontrol kalibrasi via WebSocket berlaku untuk koneksi itu saja.
 
-Frame counter berasal dari service global, bukan counter per koneksi. Data JPEG tidak membawa timestamp capture dalam protokol ini. Pesan kontrol yang gagal diparse dapat diabaikan tanpa respons error. Untuk target protokol yang lebih kuat, lihat B04, B05, dan I02.
+Respons frame mengikuti `LiveFrameTelemetry` dengan tambahan `session_id`. Daftar lintasan dibatasi 20 titik dan frame counter dimulai dari satu untuk tiap sesi. Waktu adalah epoch detik dari server. `current_speed_kmh` dihitung pada event bounce dan nol pada frame biasa; bukan kecepatan kontinu. Data JPEG belum membawa timestamp capture. Pesan kontrol yang gagal diparse masih dapat diabaikan tanpa respons error.
 
-`SessionInfo` berisi `session_id`, `created_at`, `is_active`, `calibrated`, `total_frames_processed`, dan `total_bounces_detected`. Metadata `calibrated` pada sesi belum tersinkron secara konsisten dengan endpoint kalibrasi global.
+`SessionInfo` berisi `session_id`, `created_at`, `is_active`, `calibrated`, `total_frames_processed`, dan `total_bounces_detected`. State pipeline/tracker, counter, lintasan, dan kalibrasi terpisah per sesi. Disconnect serta shutdown membersihkan state aktif.
 
 ## WebRTC
 
