@@ -2,7 +2,7 @@
 
 Backend analisis permainan tenis berbasis Python, FastAPI, dan computer vision. Proyek ini mengolah video untuk mendeteksi bola, melacak lintasan, mengenali kontak dengan lapangan, mengestimasi kecepatan, serta menentukan IN/OUT berdasarkan kalibrasi lapangan.
 
-**Status: prototipe dalam pengembangan.** Kerangka API dan modul vision tersedia, tetapi integrasi model, validasi akurasi, dan alur aplikasi end-to-end belum selesai. Snapshot dokumentasi: **3 Desember 2026**.
+**Status: prototipe dalam pengembangan.** Kerangka API dan modul vision tersedia, tetapi integrasi model, validasi akurasi, dan alur aplikasi end-to-end belum selesai. Pembaruan dataset: **4 Desember 2026**; snapshot implementasi: **3 Desember 2026**.
 
 [Dokumentasi](docs/README.md) · [Progres dan tugas](tasks/README.md) · [Inventaris dataset](datasets/README.md)
 
@@ -104,14 +104,16 @@ Lihat [kontrak API](docs/06-kontrak-api.md) untuk format input, respons, satuan,
 
 | Dataset | Status lokal |
 | --- | --- |
-| TrackNet Tennis | Arsip tersedia; 19.835 gambar dan anotasi sudah diperiksa integritas/strukturnya |
-| Tennis Court Keypoints | Arsip tersedia; 8.841 gambar dengan 14 keypoint per anotasi sudah diperiksa integritas/strukturnya |
+| TrackNet Tennis | Diekstrak; 19.835 gambar, manifest dan split per game tersedia |
+| Tennis Court Keypoints | Diekstrak; 8.841 gambar dengan 14 keypoint, split berdasarkan ID video sumber |
 | Mendeley Tennis Shot v4 | Lengkap: 472 video + 4 CSV, total 2.601.104.000 byte; seluruh ukuran dan SHA-256 cocok |
 | Tennis Ball Detection — Roboflow | Belum diunduh; ditunda |
 | OpenSportsLab Tennis Localization | Belum diunduh; ditunda |
 | InOrOut | Belum diunduh; ditunda |
 
 Verifikasi unduhan tidak sama dengan validasi akurasi anotasi atau kesiapan training. Konvensi label, asal, deklarasi lisensi, dan batas penggunaan tercatat pada [dataset dan model](docs/04-dataset-dan-model.md) serta [inventaris JSON](datasets/dataset_inventory.json).
+
+Persiapan dataset lokal menggunakan seed 42, menjaga pasangan view Mendeley tetap bersama, dan menyediakan loader TrackNet/Court. Panduan untuk membuat ulang serta laporan pemeriksaannya ada pada [datasets/prepared/README.md](datasets/prepared/README.md). Atribusi sumber dicatat di [datasets/ATTRIBUTION.md](datasets/ATTRIBUTION.md). Data ini belum melengkapi rekaman uji kamera HP, label kontak presisi, atau referensi kecepatan.
 
 Verifikasi ulang Mendeley tanpa jaringan, dari root backend:
 

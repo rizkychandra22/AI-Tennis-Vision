@@ -1,6 +1,6 @@
 # Progres dan daftar tugas
 
-Diperbarui: **3 Desember 2026 — Asia/Jakarta**. [Dokumentasi backend](../docs/README.md).
+Diperbarui: **4 Desember 2026 — Asia/Jakarta**. [Dokumentasi backend](../docs/README.md).
 
 Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` berarti item mempunyai bukti sesuai ruang lingkupnya; `[ ]` berarti belum selesai. Item bertanda **ditunda** tidak dimulai sampai instruksi pengguna berubah. Tidak ada pekerjaan aktif yang otomatis diluncurkan oleh file ini.
 
@@ -9,7 +9,7 @@ Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` be
 | Tahap | Status | Catatan |
 | --- | --- | --- |
 | Dokumentasi awal | Selesai sebagai snapshot kode dan inventaris | Perlu diperbarui saat implementasi berubah |
-| [01 — Persiapan data](01-persiapan-data.md) | Sebagian selesai | Tiga dataset tersedia/terverifikasi; split, validasi visual, data HP masih terbuka |
+| [01 — Persiapan data](01-persiapan-data.md) | Persiapan teknis data lokal selesai; validasi lanjutan terbuka | Ekstraksi, decode, split/loader selesai; sinkronisasi/kontak, data HP, dan ketentuan upstream masih terbuka |
 | [02 — Stabilisasi backend](02-stabilisasi-backend.md) | Belum selesai | Masalah review belum diperbaiki hanya karena sudah didokumentasikan |
 | [03 — Model dan pipeline](03-model-dan-pipeline.md) | Belum selesai | Model tambahan belum terintegrasi atau dievaluasi pada proyek |
 | [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | UI masih prototipe, live belum terisolasi, WebRTC belum memproses track |
@@ -20,7 +20,7 @@ Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` be
 - [x] DOC01 — Membuat dokumentasi ketentuan, arsitektur, stack, dataset, alur bisnis, API, dan panduan pengembangan. Bukti: [indeks docs](../docs/README.md).
 - [x] DOC02 — Memetakan pekerjaan berikutnya ke checklist dengan prioritas dan kriteria selesai. Bukti: lima dokumen task pada tabel di atas.
 
-Keberadaan modul API/vision dicatat sebagai baseline kode pada dokumen arsitektur; tidak dicentang sebagai tujuh fitur yang sudah memenuhi kebutuhan client. Bukti unduhan dan pemeriksaan data dicatat secara khusus pada D01–D03.
+Keberadaan modul API/vision dicatat sebagai baseline kode pada dokumen arsitektur; tidak dicentang sebagai tujuh fitur yang sudah memenuhi kebutuhan client. Bukti unduhan dan pemeriksaan data dicatat pada D01–D04 dan [hasil review data](../datasets/prepared/QUALITY_REVIEW.md).
 
 ## Prioritas yang diusulkan
 
@@ -39,4 +39,4 @@ Jika sebuah keputusan belum dibuat, catat pada task terkait beserta dampaknya. J
 
 ## Pekerjaan yang sengaja ditunda
 
-Roboflow, OpenSportsLab, dan InOrOut belum diunduh. Keputusan pengguna terakhir adalah melengkapi Mendeley saja; pekerjaan itu sudah selesai. Task D07 menyimpan langkah yang dapat dilanjutkan ketika pengguna mengaktifkan kembali unduhan tersebut.
+Roboflow, OpenSportsLab, dan InOrOut belum diunduh. Arahan pengguna terakhir adalah mengerjakan data yang tersedia karena akses akun belum siap. Persiapan dilanjutkan untuk TrackNet, Court Keypoints, dan Mendeley. Task D07 menyimpan langkah unduhan yang dapat dilanjutkan ketika pengguna mengaktifkannya kembali.

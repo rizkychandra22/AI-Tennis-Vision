@@ -39,6 +39,12 @@ Kode eksperimen ada di [datasets/tracknet](../datasets/tracknet/README.md). Requ
 
 Model yang tersedia bukan bukti bahwa fine-tuning, evaluasi, atau integrasi selesai. Label kelas model juga perlu diverifikasi sebelum mengganti bobot: filter tetap `classes=[32]` tidak cocok begitu saja untuk model satu kelas berindeks 0.
 
+### Persiapan dataset lokal
+
+Pipeline persiapan terpisah dari runtime aplikasi: `datasets/prepare_available.py` mengekstrak dan mengaudit data, `datasets/prepared_loader.py` membaca manifest, dan `datasets/check_prepared.py` memeriksa split serta mencoba loader aktual. Tidak ada training atau perubahan endpoint dari proses ini.
+
+Environment audit 4 Desember 2026 memakai Python 3.11.18, NumPy 1.26.4, OpenCV 4.11.0, PyAV 18.1.1, dan Pillow 13.0.0. Dependency audit dicatat pada [requirements-preparation.txt](../datasets/requirements-preparation.txt); ini bukan lockfile seluruh backend. Seed split, pemetaan label, dan normalisasi ada pada [preparation_config.json](../datasets/preparation_config.json). Perintah dan batas pemakaian tersedia di [panduan data](../datasets/prepared/README.md).
+
 ## Konfigurasi aplikasi
 
 Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhadap working directory, sehingga jalankan server dari root `AI-Tennis-Vision`.

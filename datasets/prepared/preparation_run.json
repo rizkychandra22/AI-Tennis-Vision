@@ -1,0 +1,14 @@
+{
+  "updated_at_utc": "2026-12-04T02:00:16.261579+00:00",
+  "last_completed_stage": "images",
+  "reused_image_audit_with_hash_check": true,
+  "config_sha256": "5512a322d1cc3d3247013a43fe20acfd0279a7606fbf9722b3cca6d00be6fbe7",
+  "script_sha256": "aefee3b16a5bd45fa1f7c79bb99770c088485e8f072391ecf333516b7c7c982a",
+  "versions": {
+    "python": "3.11.18",
+    "opencv": "4.11.0",
+    "numpy": "1.26.4",
+    "av": "18.1.1"
+  },
+  "scope": "Structural data preparation, full media decode, deterministic grouped splits; no training or deployment accuracy claim"
+}

@@ -1,6 +1,6 @@
 # Dataset dan model
 
-Status lokal: **3 Desember 2026**. [Indeks](README.md) · [Task data](../tasks/01-persiapan-data.md).
+Status lokal: **4 Desember 2026**. [Indeks](README.md) · [Task data](../tasks/01-persiapan-data.md).
 
 Inventaris utama: [dataset_inventory.json](../datasets/dataset_inventory.json). Panduan unduhan: [README dataset](../datasets/README.md). Status tiga dataset yang belum tersedia tetap **ditunda atas permintaan pengguna**; dokumentasi ini tidak memulai unduhan baru.
 
@@ -21,15 +21,17 @@ Inventaris utama: [dataset_inventory.json](../datasets/dataset_inventory.json). 
 
 [Audit arsip](../datasets/existing_dataset_audit.json) mencatat CRC ZIP lolos, 19.835 baris anotasi cocok dengan gambar, dan tidak ada gambar yang kehilangan anotasi. Kolomnya: `file name`, `visibility`, `x-coordinate`, `y-coordinate`, `status`.
 
-Ada 729 baris dengan `visibility=0` dan koordinat/status kosong. Ini sesuai penanganan pada script sumber yang mengabaikan koordinat untuk frame tersebut; jangan mengubahnya menjadi posisi bola `(0,0)` yang dianggap terdeteksi. Arti label status perlu diperiksa sebelum menjadikannya label kontak.
+Ada 729 baris dengan `visibility=0` dan koordinat/status kosong; loader mempertahankan posisi `null`. Readme di dalam arsip menjelaskan visibility 0 di luar gambar, 1 jelas, 2 sulit dikenali, 3 terhalang; status 0 terbang, 1 dipukul, 2 memantul. Status 2 belum memverifikasi waktu kontak fisik secara presisi. Untuk motion blur, koordinat menunjuk posisi terakhir jejak bola. Sumber menyebut 19.842 frame, sedangkan jumlah aktual arsip adalah 19.835; inventaris menggunakan jumlah lokal terverifikasi.
 
-Arsip ada di `datasets/tracknet/Dataset.zip`. Ekstraksi, pembentukan split untuk eksperimen proyek, dan validasi visual belum dinyatakan selesai.
+Arsip ada di `datasets/tracknet/Dataset.zip`, hasil ekstraksi di `datasets/tracknet/raw_data/`. [Panduan persiapan](../datasets/prepared/README.md) menjelaskan manifest, split per game, dan loader tiga frame. Timestamp diturunkan dari indeks frame / 30 FPS menurut Readme sumber, bukan timestamp kamera asli.
 
 ### Court Keypoints
 
 Arsip `datasets/court_keypoints/tennis_court_det_dataset.zip` lolos CRC. `data_train.json` berisi 6.630 record dan `data_val.json` berisi 2.211 record. Setiap record memiliki `id`, `metric`, dan 14 pasangan `kps`; semua memiliki gambar terkait.
 
-Tidak ditemukan ID gambar yang sama antar split pada audit. Ini **belum membuktikan** pemisahan berdasarkan pertandingan/kamera atau absennya gambar yang sangat mirip. Definisi urutan 14 titik harus dipetakan ke referensi geometri sebelum integrasi model.
+Tidak ditemukan ID gambar yang sama antar split sumber, tetapi **434 ID video sumber muncul pada keduanya**, dari total 498 ID video. Generator menggabungkan daftar anotasi sumber lalu membagi berdasarkan ID video dan kelompok gambar identik. Video berbeda belum menjamin pertandingan atau kamera berbeda; kemiripan tetap dicatat untuk review.
+
+Urutan 14 titik dipetakan pada [konfigurasi](../datasets/preparation_config.json) berdasarkan geometri sumber. Untuk empat sudut single yang sesuai urutan runtime gunakan `[4,6,7,5]`; sudut double berurutan keliling adalah `[0,1,3,2]`. Keypoint di luar gambar dipertahankan tanpa clamping dan harus dipertimbangkan dalam masking target model.
 
 ### Mendeley v4
 
@@ -45,7 +47,11 @@ Seluruh file berada di `datasets/landing_points/raw_data/`. [Manifest sumber](..
 
 CSV berisi `Index`, `To-Closest-Doubles-Sideline-Distance (m)`, dan `To-Baseline-Distance (m)`. Nilai negatif menyatakan luar menurut deskripsi sumber. Data ini bukan XY berpusat pada net seperti kode backend; konversi membutuhkan orientasi dan pemetaan garis yang jelas.
 
-[Audit anotasi](../datasets/landing_points/annotation_audit.json) menemukan indeks pasangan video sesuai dengan CSV. Audit tersebut belum memverifikasi sinkronisasi frame, titik kontak secara visual, atau decoding seluruh video. Hanya 5 dari 236 anotasi berjarak negatif, sehingga jangan menilainya sebagai benchmark IN/OUT seimbang. Nama file sumber yang tidak konsisten, termasuk `Outdoot`, dipertahankan; gunakan hierarki folder dan manifest untuk identitas data, bukan hanya prefix filename.
+[Audit anotasi](../datasets/landing_points/annotation_audit.json) menemukan indeks pasangan video sesuai dengan CSV. [Audit media](../datasets/prepared/video_audit_summary.json) kemudian berhasil membaca seluruh 472 video / 55.284 frame: 1920×1080, sekitar 59,94 FPS, tanpa kegagalan decode, checksum, urutan PTS, atau jumlah frame terhadap metadata stream. Checksum keempat CSV juga diverifikasi ulang.
+
+**78 pasangan** memiliki jumlah frame/durasi berbeda antar view. Identitas indeks tidak membuktikan sinkronisasi atau kesamaan pukulan secara visual; jangan melakukan triangulasi berdasarkan indeks frame yang sama atau menggeser pasangan secara otomatis. Seluruh 236 record disimpan sebagai kandidat evaluasi (`test`), dengan kedua view selalu bersama; penggunaan multi-view tetap menunggu pemeriksaan kontak dan pasangan.
+
+Hanya 5 dari 236 anotasi berjarak negatif, sehingga jangan menilainya sebagai benchmark IN/OUT seimbang. Nama file sumber yang tidak konsisten, termasuk `Outdoot`, dipertahankan; gunakan hierarki folder dan manifest untuk identitas data, bukan hanya prefix filename.
 
 ## Asal dan deklarasi lisensi
 
@@ -74,5 +80,7 @@ Target pengelolaan model: catat asal bobot, checksum, arsitektur, input shape, c
 - Ground truth waktu/posisi kontak, khususnya dekat batas garis.
 - Pembanding kecepatan yang terukur untuk menguji estimasi km/jam.
 - Split berdasarkan video/pertandingan/kamera; dua pandangan dari pukulan yang sama ditempatkan pada split yang sama.
+
+Panduan preprocessing, batas split lokal, dan pemakaian loader: [data untuk eksperimen](../datasets/prepared/README.md). Atribusi sumber dan perubahan turunan: [ATTRIBUTION.md](../datasets/ATTRIBUTION.md).
 
 Lolos checksum membuktikan konsistensi transfer dengan sumber. Akurasi label, kesesuaian domain, dan kelayakan untuk setiap fitur tetap perlu dinilai melalui task D04–D06 dan V01–V03.

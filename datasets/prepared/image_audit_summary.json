@@ -1,0 +1,67 @@
+{
+  "tracknet": {
+    "samples": 19835,
+    "decode_failures": [],
+    "ineligible_records": [
+      "game8/Clip2/94"
+    ],
+    "dimensions": {
+      "1280x720": 19835
+    },
+    "split_sample_counts": {
+      "train": 13411,
+      "test": 4186,
+      "validation": 2238
+    },
+    "similarity": {
+      "exact_duplicate_sets": 1,
+      "exact_duplicate_sets_crossing_splits": 0,
+      "dhash_equal_sets_crossing_splits": 0,
+      "dhash_candidate_examples": [],
+      "method_limit": "Equal 64-bit dHash is a review signal, not proof of duplicate imagery; broader near-duplicate/camera overlap still needs review."
+    },
+    "usable_temporal_windows": 19642,
+    "visual_review_sample_ids": [
+      "game1/Clip1/74",
+      "game1/Clip1/75",
+      "game1/Clip1/0",
+      "game1/Clip1/1",
+      "game1/Clip1/53",
+      "game1/Clip1/54",
+      "game1/Clip1/83",
+      "game1/Clip12/84"
+    ]
+  },
+  "court_keypoints": {
+    "samples": 8841,
+    "decode_failures": [],
+    "ineligible_records": [],
+    "dimensions": {
+      "1280x720": 8841
+    },
+    "split_sample_counts": {
+      "train": 6307,
+      "validation": 1201,
+      "test": 1333
+    },
+    "similarity": {
+      "exact_duplicate_sets": 0,
+      "exact_duplicate_sets_crossing_splits": 0,
+      "dhash_equal_sets_crossing_splits": 0,
+      "dhash_candidate_examples": [],
+      "method_limit": "Equal 64-bit dHash is a review signal, not proof of duplicate imagery; broader near-duplicate/camera overlap still needs review."
+    },
+    "original_source_video_overlap": 434,
+    "records_with_out_of_image_keypoints": 230,
+    "visual_review_sample_ids": [
+      "PuXlxKdUIes_2450",
+      "3iQCaCGROsE_650",
+      "rnr1EJDd6PA_300",
+      "7qCfURaFMpQ_1350",
+      "5GFMhlMoqUs_150",
+      "El_4R86SlEI_2300",
+      "BiOnysEJdYE_1150",
+      "EF-hx40Q4Mg_50"
+    ]
+  }
+}

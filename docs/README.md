@@ -1,6 +1,6 @@
 # Dokumentasi AI-Tennis-Vision
 
-Diperbarui: **3 Desember 2026 — Asia/Jakarta**.
+Diperbarui untuk dataset: **4 Desember 2026 — Asia/Jakarta**. Snapshot implementasi backend: 3 Desember 2026.
 
 Backend ini bertujuan menganalisis bola tenis, lintasan, kontak dengan lapangan, kecepatan, dan keputusan IN/OUT. Implementasi sekarang masih prototipe. Dataset yang tersedia dan struktur kode belum membuktikan akurasi sistem atau kesiapan produksi.
 
@@ -35,8 +35,8 @@ Jika dokumen berbeda dari kode, catat perbedaan sebagai task dan perbarui dokume
 | Area | Kondisi |
 | --- | --- |
 | Backend API dan modul vision | Kerangka tersedia; ada masalah akurasi data, validasi, dan konkurensi yang harus diperbaiki |
-| TrackNet dan Court Keypoints | Arsip tersedia, CRC dan struktur anotasi lolos; validasi visual/eksperimen belum selesai |
-| Mendeley v4 | Lengkap: 472 video + 4 CSV, semua ukuran dan SHA-256 cocok |
+| TrackNet dan Court Keypoints | Diekstrak; seluruh gambar didecode; split, loader, dan review sampel tersedia; eksperimen model belum dijalankan |
+| Mendeley v4 | Lengkap: 472 video + 4 CSV; checksum/decode lolos, 78 pasangan memerlukan review perbedaan durasi/jumlah frame |
 | Roboflow, OpenSportsLab, InOrOut | Belum diunduh; ditunda sesuai permintaan pengguna |
 | Model tambahan | Bobot TrackNet dan bounce tersedia, belum terhubung ke pipeline aplikasi |
 | Frontend | Prototipe; tombol utama masih alert dan riwayat masih data contoh |
