@@ -10,6 +10,8 @@ Jalankan dari root project dengan venv aktif.
 | --- | --- |
 | `debug_detect.py` | Cek kenapa bola nggak kedeteksi di 1 video: YOLO @640 vs @1280, mask warna HSV sebelum/sesudah `MORPH_OPEN`. Output gambar panel + `summary.txt`. |
 | `eval_tracknet.py` | Ukur precision/recall/F1 deteksi bola + deteksi bounce di dataset TrackNet (label posisi bola & status bounce/pukulan). Bisa bandingin detector `repo`, `yolo1280`, `yolo_only`, `hsv_only`, `tracknet` dan metode bounce `repo`, `catboost`. |
+| `check_video_service.py` | Jalankan `video_service.process_video` (kode yang sama dengan endpoint upload) di 1 klip TrackNet berlabel, lalu bandingin bounce-nya dengan label. |
+| `bench_tracknet.py` | Ukur kecepatan + akurasi tiap backend TrackNet (`torch`, `openvino`, `openvino_int8`, `openvino_bf16`) di mesin ini, lalu kasih rekomendasi `TRACKNET_BACKEND` buat `.env`. Model INT8 dibuat otomatis (kalibrasi pakai klip lain). Butuh `pip install openvino nncf "numpy<2"`. |
 | `test_court.py` | Deteksi 14 titik lapangan otomatis (TennisCourtDetector) + homography. Ngeluarin `calibration_corners` yang bisa langsung dipakai `POST /api/v1/analysis/analyze`. Bisa juga ngukur akurasi di dataset court keypoints. |
 
 ## Contoh

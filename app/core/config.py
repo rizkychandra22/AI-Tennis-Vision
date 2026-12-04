@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     TRACKNET_WEIGHTS: str = "models/tracknet.pt"
     CATBOOST_BOUNCE_MODEL: str = "models/ctb_regr_bounce.cbm"
     TORCH_DEVICE: str = "auto"              # "auto" | "cpu" | "cuda"
+    # Mesin inference TrackNet: "torch" | "openvino" | "openvino_int8" (ukur dulu pakai tools/bench_tracknet.py)
+    TRACKNET_BACKEND: str = "torch"
+    TRACKNET_INT8_MODEL: str = "models/tracknet_ov_int8.xml"
+    OPENVINO_PRECISION: str = "f32"         # "f32" (aman) | "bf16" (lebih cepat di CPU yang dukung, kurang presisi)
     VIDEO_TRAJECTORY_SAMPLE_MAX: int = 300  # jumlah maksimum titik trajectory_sample (diambil merata)
     VIDEO_SPEED_MIN_KMH: float = 5.0        # di luar rentang ini speed dianggap nggak valid -> null
     VIDEO_SPEED_MAX_KMH: float = 260.0

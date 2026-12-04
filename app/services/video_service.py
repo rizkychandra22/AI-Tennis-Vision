@@ -61,14 +61,21 @@ class VideoService:
     def _make_detector(self, warnings: List[str]):
         mode = (settings.VIDEO_DETECTOR or "").lower()
         if mode == "tracknet":
-            try:
-                from app.vision.tracknet_detector import TrackNetBallDetector
-                det = TrackNetBallDetector(settings.TRACKNET_WEIGHTS, settings.TORCH_DEVICE)
-                return det, "tracknet", det.device
-            except Exception as e:  # bobot nggak ada / torch error -> jangan diam-diam
-                msg = f"TrackNet tidak bisa dipakai ({e}); fallback ke YOLO COCO (akurasi rendah)"
-                warnings.append(msg)
-                logger.warning(msg)
+            from app.vision.tracknet_detector import TrackNetBallDetector
+            backends = [settings.TRACKNET_BACKEND]
+            if (settings.TRACKNET_BACKEND or "torch").lower() != "torch":
+                backends.append("torch")  # kalau backend cepat gagal, coba PyTorch dulu sebelum YOLO
+            for backend in backends:
+                try:
+                    det = TrackNetBallDetector(settings.TRACKNET_WEIGHTS, settings.TORCH_DEVICE, backend=backend,
+                                               int8_path=settings.TRACKNET_INT8_MODEL,
+                                               ov_precision=settings.OPENVINO_PRECISION)
+                    return det, "tracknet", det.device
+                except Exception as e:  # bobot/backend nggak ada -> jangan diam-diam
+                    msg = f"TrackNet backend '{backend}' tidak bisa dipakai ({type(e).__name__}: {e})"
+                    warnings.append(msg)
+                    logger.warning(msg)
+            warnings.append("Fallback ke YOLO COCO (akurasi rendah)")
         elif mode != "yolo":
             warnings.append(f"VIDEO_DETECTOR '{mode}' tidak dikenal; pakai YOLO")
         return self._get_yolo(), "yolo", None
@@ -285,6 +292,7 @@ class VideoService:
             "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
             "original_filename": original_filename,
             "detector": detector_name,
+            "tracknet_backend": getattr(detector, "backend", None),
             "bounce_method": bounce_name,
             "calibration": calibration,
             "court": court_info,

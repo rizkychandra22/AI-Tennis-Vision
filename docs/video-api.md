@@ -69,6 +69,9 @@ VIDEO_BOUNCE=catboost          # atau repo
 TRACKNET_WEIGHTS=models/tracknet.pt
 CATBOOST_BOUNCE_MODEL=models/ctb_regr_bounce.cbm
 TORCH_DEVICE=auto              # auto | cpu | cuda
+TRACKNET_BACKEND=torch         # torch | openvino | openvino_int8  (pilih pakai tools/bench_tracknet.py)
+OPENVINO_PRECISION=f32         # f32 | bf16 (bf16 cuma di CPU yang dukung)
+TRACKNET_INT8_MODEL=models/tracknet_ov_int8.xml
 MAX_UPLOAD_MB=500
 KEEP_UPLOADS=false             # true = file video nggak dihapus setelah diproses
 VIDEO_JOB_WORKERS=1
