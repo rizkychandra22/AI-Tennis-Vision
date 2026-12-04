@@ -37,15 +37,14 @@ Gunakan virtual environment yang sudah disiapkan. Jika belum ada, buat environme
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:DEBUG = 'false'
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app.main
 ```
 
 Perintah install di atas adalah langkah setup, bukan bukti dependency sudah kompatibel. Jangan memasang requirements lama TrackNet ke environment backend tanpa mengevaluasi konflik versinya. `.env` tidak perlu disalin ke dokumentasi; contoh nama variabel tersedia pada [dokumen konfigurasi](03-teknologi-dan-konfigurasi.md).
 
-`DEBUG=release` pada environment pernah menyebabkan import Settings gagal. Override boolean yang valid jika kondisi itu terjadi. Mengimpor aplikasi juga dapat memuat YOLO; pastikan bobot lokal dan resource tersedia. Tidak perlu menyalakan server hanya untuk memeriksa tautan Markdown atau metadata dataset.
+Atur `HOST` dan `PORT` di `.env` untuk mengubah alamat server, lalu jalankan ulang proses. Nilai awalnya `127.0.0.1` dan `8080`. `DEBUG` harus bernilai boolean yang valid; nilai `release` menyebabkan validasi Settings gagal. Mengimpor aplikasi juga dapat memuat YOLO; pastikan bobot lokal dan resource tersedia. Tidak perlu menyalakan server hanya untuk memeriksa tautan Markdown atau metadata dataset.
 
-Setelah server berjalan, buka `http://127.0.0.1:8000/docs`. Gunakan `/api/v1/health` untuk diagnostik dependency dan `/api/v1/analysis/sample` untuk contoh schema. Keberhasilan endpoint contoh tidak membuktikan inferensi bekerja.
+Setelah server berjalan, buka alamat `http://<HOST>:<PORT>/docs` sesuai `.env`. Gunakan `/api/v1/health` untuk diagnostik dependency dan `/api/v1/analysis/sample` untuk contoh schema. Keberhasilan endpoint contoh tidak membuktikan inferensi bekerja.
 
 ## Dataset
 
