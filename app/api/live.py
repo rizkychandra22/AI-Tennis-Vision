@@ -1,3 +1,4 @@
+import asyncio
 import json
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from typing import List
@@ -8,6 +9,7 @@ from app.streaming.session_manager import session_manager
 from app.streaming.webrtc import webrtc_manager
 
 router = APIRouter()
+LIVE_SESSION_IDLE_TIMEOUT_SECONDS = 60
 
 
 class WebRTCOfferPayload(BaseModel):
@@ -59,7 +61,9 @@ async def websocket_live_stream(websocket: WebSocket):
         live_service.create_session(session.session_id)
         await websocket.send_json({"event": "session_started", "session_id": session.session_id})
         while True:
-            data = await websocket.receive()
+            data = await asyncio.wait_for(
+                websocket.receive(), timeout=LIVE_SESSION_IDLE_TIMEOUT_SECONDS
+            )
 
             if "bytes" in data and data["bytes"]:
                 telemetry = live_service.process_frame_bytes(session.session_id, data["bytes"])
@@ -86,6 +90,8 @@ async def websocket_live_stream(websocket: WebSocket):
                         pass
     except WebSocketDisconnect:
         pass
+    except asyncio.TimeoutError:
+        await websocket.close(code=1001, reason="Live session idle timeout")
     finally:
         live_service.close_session(session.session_id)
         session_manager.close_session(session.session_id)

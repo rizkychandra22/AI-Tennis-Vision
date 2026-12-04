@@ -93,7 +93,7 @@ Setelah koneksi terbuka, server lebih dahulu mengirim `{"event":"session_started
 
 Respons frame mengikuti `LiveFrameTelemetry` dengan tambahan `session_id`. Daftar lintasan dibatasi 20 titik dan frame counter dimulai dari satu untuk tiap sesi. Waktu adalah epoch detik dari server. `current_speed_kmh` dihitung pada event bounce dan nol pada frame biasa; bukan kecepatan kontinu. Data JPEG belum membawa timestamp capture. Pesan kontrol yang gagal diparse masih dapat diabaikan tanpa respons error.
 
-`SessionInfo` berisi `session_id`, `created_at`, `is_active`, `calibrated`, `total_frames_processed`, dan `total_bounces_detected`. State pipeline/tracker, counter, lintasan, dan kalibrasi terpisah per sesi. Disconnect serta shutdown membersihkan state aktif.
+`SessionInfo` berisi `session_id`, `created_at`, `is_active`, `calibrated`, `total_frames_processed`, dan `total_bounces_detected`. State pipeline/tracker, counter, lintasan, dan kalibrasi terpisah per sesi. Disconnect, 60 detik tanpa pesan, serta shutdown membersihkan state aktif. Timeout menutup WebSocket dengan kode 1001. Batas 60 detik saat ini konstan pada server.
 
 ## WebRTC
 

@@ -28,21 +28,33 @@ class LiveService:
     def __init__(self, pipeline_factory: Callable = VisionPipeline):
         self._pipeline_factory = pipeline_factory
         self._states: Dict[str, LiveStreamState] = {}
+        self._creating = set()
         self._lock = RLock()
 
     def create_session(self, session_id: str) -> None:
         with self._lock:
-            if session_id in self._states:
+            if session_id in self._states or session_id in self._creating:
                 raise ValueError("Live session already exists")
+            self._creating.add(session_id)
         # Construct before publishing; failed initialization leaves no partial state.
-        state = LiveStreamState(self._pipeline_factory())
+        try:
+            state = LiveStreamState(self._pipeline_factory())
+        except Exception:
+            with self._lock:
+                self._creating.discard(session_id)
+            raise
         with self._lock:
-            if session_id in self._states:
-                raise ValueError("Live session already exists")
+            if session_id not in self._creating:
+                close = getattr(state.pipeline, "close", None)
+                if callable(close):
+                    close()
+                raise ValueError("Live session was closed during initialization")
+            self._creating.remove(session_id)
             self._states[session_id] = state
 
     def close_session(self, session_id: str) -> None:
         with self._lock:
+            self._creating.discard(session_id)
             state = self._states.pop(session_id, None)
         if state is None:
             return

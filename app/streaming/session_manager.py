@@ -15,17 +15,17 @@ class LiveSession:
         self.total_frames = 0
         self.total_bounces = 0
         self.lock = RLock()
-        self.calibration_lock = self.lock
 
     def to_info(self) -> SessionInfo:
-        return SessionInfo(
-            session_id=self.session_id,
-            created_at=self.created_at,
-            is_active=self.is_active,
-            calibrated=self.calibrated,
-            total_frames_processed=self.total_frames,
-            total_bounces_detected=self.total_bounces
-        )
+        with self.lock:
+            return SessionInfo(
+                session_id=self.session_id,
+                created_at=self.created_at,
+                is_active=self.is_active,
+                calibrated=self.calibrated,
+                total_frames_processed=self.total_frames,
+                total_bounces_detected=self.total_bounces
+            )
 
 
 class SessionManager:
