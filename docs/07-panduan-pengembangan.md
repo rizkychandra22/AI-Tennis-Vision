@@ -4,27 +4,30 @@
 
 ## Alur branch tim
 
-`development` adalah tempat integrasi bersama **Prima Pratama (video)** dan **Rizky Chandra (live streaming)**. Pengerjaan fitur dilakukan pada branch terpisah yang dibuat dari `development`; hasil integrasi yang sudah diuji kemudian masuk ke `main`.
+`development` adalah tempat integrasi bersama **Prima Pratama (video)** dan **Rizky Chandra (live streaming)**. Branch induk live `feat/live-session-isolation` dibuat dari `development` untuk ketentuan umum dan integrasi fitur live. Setiap fitur spesifik live dibuat dari induk tersebut. Hasil integrasi yang sudah diuji masuk ke `development`, lalu ke `main`.
 
 ```text
-development → feat/live-session-isolation → PR → development
-development → feat/<nama-fitur-video>      → PR → development
-development → pengujian integrasi dan rilis       → PR → main
+development → feat/live-session-isolation (induk live)
+                     ├─ feat/live-session-state → PR ke induk live
+                     ├─ feat/live-frame-timing → PR ke induk live
+                     └─ feat/live-model-integration → PR ke induk live
+induk live → PR → development
+development → feat/<nama-fitur-video> → PR → development
+development → pengujian integrasi dan rilis → PR → main
 ```
 
-Branch backend pertama Rizky sudah dibuat pada 4 Desember 2026: **`feat/live-session-isolation`**, dari commit `f1c0e6a` pada `development`. Lingkupnya B04: state dan lifecycle sesi live. Nama branch video pada diagram adalah pola penamaan, bukan branch yang sudah dibuat. Kebijakan ini merupakan alur kerja tim; konfigurasi branch protection remote belum diperiksa atau diubah.
+Branch induk live dibuat pada 4 Desember 2026 dari commit `f1c0e6a` pada `development`. Lingkup branch induk saat ini adalah [ketentuan umum live](08-live-streaming.md), alur pengerjaan, dan batas integrasi. B04 dan fitur teknis lain dikerjakan pada branch turunan masing-masing. Nama branch fitur pada diagram adalah pola, bukan pernyataan bahwa semua branch sudah dibuat. Konfigurasi branch protection remote belum diperiksa atau diubah.
 
-Untuk fitur berikutnya, jalankan dari root backend saat working tree bersih dan pekerjaan sebelumnya sudah disimpan:
+Untuk fitur live berikutnya, simpan dahulu perubahan induk dalam commit, lalu jalankan dari root backend saat working tree bersih:
 
 ```powershell
-git switch development
-git pull --ff-only origin development
-git switch -c feat/<nama-fitur>
+git switch feat/live-session-isolation
+git switch -c feat/<nama-fitur-live>
 ```
 
-Ganti `<nama-fitur>` dengan nama konkret sebelum menjalankan perintah. Kerjakan satu lingkup yang dapat direview, jalankan pengujian sesuai perubahan, perbarui docs/tasks, lalu commit pada branch fitur. Saat siap berbagi, push branch tersebut dan buat PR dengan target `development`. Perubahan pada modul vision/schema bersama perlu menjelaskan dampaknya untuk jalur video maupun live dan ditinjau bersama.
+Ganti `<nama-fitur-live>` dengan nama konkret sebelum menjalankan perintah. Kerjakan satu lingkup yang dapat direview, jalankan pengujian sesuai perubahan, perbarui docs/tasks, lalu commit pada branch fitur. Saat siap berbagi, push branch tersebut dan buat PR dengan target **`feat/live-session-isolation`**. Branch induk kemudian diajukan ke `development` setelah fitur live yang diperlukan lolos pemeriksaan. Branch fitur video Prima dapat dibuat dari `development` sesuai alur tim. Perubahan pada modul vision/schema bersama perlu menjelaskan dampaknya untuk kedua jalur dan ditinjau bersama.
 
-Sebelum penggabungan, selaraskan branch fitur dengan perubahan terbaru `development` dan ulangi pemeriksaan yang terdampak. Hindari force-push pada `development`/`main`. PR `development` ke `main` dilakukan setelah pengujian integrasi video dan live serta pemeriksaan rilis V04. Pembuatan branch fitur tidak melakukan merge, commit, atau push otomatis.
+Sebelum penggabungan, selaraskan branch turunan dengan induk dan selaraskan induk dengan perubahan terbaru `development`; ulangi pemeriksaan yang terdampak. Hindari force-push pada branch bersama. PR `development` ke `main` dilakukan setelah pengujian integrasi video dan live serta pemeriksaan rilis V04. Pembuatan branch fitur tidak melakukan merge, commit, atau push otomatis.
 
 ## Menjalankan backend lokal
 

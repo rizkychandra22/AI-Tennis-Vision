@@ -15,6 +15,7 @@ Backend ini bertujuan menganalisis bola tenis, lintasan, kontak dengan lapangan,
 | [05 — Alur bisnis](05-alur-bisnis.md) | Alur upload, kalibrasi, analisis, hasil, dan live beserta jalur gagal |
 | [06 — Kontrak API](06-kontrak-api.md) | Endpoint yang benar-benar tersedia dan perilakunya saat ini |
 | [07 — Panduan pengembangan](07-panduan-pengembangan.md) | Menjalankan backend, pemeriksaan, penyimpanan artefak, dan pemeliharaan dokumentasi |
+| [08 — Ketentuan umum live streaming](08-live-streaming.md) | Ruang lingkup jalur live, siklus sesi, branch turunan, dan tahapan pengujian model |
 | [Daftar tugas](../tasks/README.md) | Progres berbentuk checklist, prioritas, dependensi, dan kriteria selesai |
 
 ## Cara membaca status
