@@ -1,0 +1,26 @@
+{
+  "group_to_split": {
+    "game1": "train",
+    "game10": "train",
+    "game2": "test",
+    "game3": "train",
+    "game4": "validation",
+    "game5": "test",
+    "game6": "train",
+    "game7": "train",
+    "game8": "train",
+    "game9": "train"
+  },
+  "source_groups": 10,
+  "independent_components": 10,
+  "component_counts": {
+    "train": 7,
+    "validation": 1,
+    "test": 2
+  },
+  "sample_counts": {
+    "train": 13411,
+    "test": 4186,
+    "validation": 2238
+  }
+}

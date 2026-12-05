@@ -1,0 +1,119 @@
+{
+  "tracknet": {
+    "records_checked": 19835,
+    "source_groups": 10,
+    "group_and_exact_pixel_split_checks_passed": true,
+    "loader_checks": [
+      {
+        "split": "train",
+        "sample_id": "game1/Clip1/2",
+        "shape": [
+          9,
+          360,
+          640
+        ]
+      },
+      {
+        "split": "validation",
+        "sample_id": "game4/Clip1/2",
+        "shape": [
+          9,
+          360,
+          640
+        ]
+      },
+      {
+        "split": "test",
+        "sample_id": "game2/Clip1/2",
+        "shape": [
+          9,
+          360,
+          640
+        ]
+      }
+    ]
+  },
+  "court_keypoints": {
+    "records_checked": 8841,
+    "source_groups": 498,
+    "group_and_exact_pixel_split_checks_passed": true,
+    "loader_checks": [
+      {
+        "split": "train",
+        "sample_id": "PuXlxKdUIes_2450",
+        "shape": [
+          3,
+          360,
+          640
+        ]
+      },
+      {
+        "split": "validation",
+        "sample_id": "3iQCaCGROsE_650",
+        "shape": [
+          3,
+          360,
+          640
+        ]
+      },
+      {
+        "split": "test",
+        "sample_id": "rnr1EJDd6PA_300",
+        "shape": [
+          3,
+          360,
+          640
+        ]
+      }
+    ]
+  },
+  "mendeley": {
+    "shots_checked": 236,
+    "unique_views": 472,
+    "review_frame_samples": [
+      {
+        "shot": "Indoor Field/Cross-court Shot/1",
+        "view": "Side-View",
+        "frame_index": 51
+      },
+      {
+        "shot": "Indoor Field/Cross-court Shot/1",
+        "view": "Top-View",
+        "frame_index": 51
+      },
+      {
+        "shot": "Indoor Field/Straight Shot/1",
+        "view": "Side-View",
+        "frame_index": 69
+      },
+      {
+        "shot": "Indoor Field/Straight Shot/1",
+        "view": "Top-View",
+        "frame_index": 69
+      },
+      {
+        "shot": "Outdoor Field/Straight Shot/1",
+        "view": "Side-View",
+        "frame_index": 42
+      },
+      {
+        "shot": "Outdoor Field/Straight Shot/1",
+        "view": "Top-View",
+        "frame_index": 42
+      },
+      {
+        "shot": "Outdoor Field/Cross-court Shot/1",
+        "view": "Side-View",
+        "frame_index": 41
+      },
+      {
+        "shot": "Outdoor Field/Cross-court Shot/1",
+        "view": "Top-View",
+        "frame_index": 41
+      }
+    ]
+  },
+  "status": "passed",
+  "checked_at_utc": "2026-12-04T02:00:54.122871+00:00",
+  "scope": "Manifest invariants and representative loader execution, not model accuracy or visual synchronization"
+}

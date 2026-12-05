@@ -1,0 +1,16 @@
+[
+  {
+    "archive": "datasets/tracknet/Dataset.zip",
+    "archive_sha256": "bb45372d011ef4092d78173169c8ad6280d7dbdb9998efaf2b1c72a63ca1dd18",
+    "destination": "datasets/tracknet/raw_data",
+    "files": 19931,
+    "extracted_crc_verified": true
+  },
+  {
+    "archive": "datasets/court_keypoints/tennis_court_det_dataset.zip",
+    "archive_sha256": "9d64d9632ed3940c3ee8e411918ce36c27bd6488eb37026b26afdac41608f05f",
+    "destination": "datasets/court_keypoints/raw_data",
+    "files": 8843,
+    "extracted_crc_verified": true
+  }
+]

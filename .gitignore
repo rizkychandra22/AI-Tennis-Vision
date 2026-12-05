@@ -46,6 +46,7 @@ datasets/**/images/
 datasets/**/gts/
 datasets/**/raw_data/
 datasets/**/.cache/
+datasets/prepared/*.jsonl
 
 # Video & Media files
 *.mp4
