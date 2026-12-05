@@ -14,9 +14,8 @@ Detector bola (--detectors):
   yolo1280   sama, tapi YOLO di imgsz 1280
   yolo_only  YOLO @640 tanpa fallback HSV
   hsv_only   cuma fallback HSV
-  tracknet   TrackNet pretrained (3 frame berurutan). Butuh:
-               - clone https://github.com/yastrebksv/TrackNet  (default: di sebelah folder project)
-               - bobot models/model_best.pt (dari folder Drive di atas)
+  tracknet   TrackNet pretrained, detector yang SAMA dengan app (app/vision/tracknet_detector.py).
+             Butuh bobot models/tracknet.pt. Backend: --tracknet-backend (torch/openvino/openvino_int8)
 
 Metode bounce (--bounce):
   repo       BounceDetector.detect_in_batch dari repo (local max pixel-y)
@@ -35,14 +34,16 @@ Yang diukur:
 
 Cara pakai (dari folder project, venv aktif):
     python tools/eval_tracknet.py "C:\\path\\ke\\game1" --max-clips 2
-    python tools/eval_tracknet.py "C:\\path\\ke\\game1" --max-clips 2 --detectors repo,tracknet --bounce repo,catboost
+    python tools/eval_tracknet.py "C:\\path\\ke\\TrackNet" --games game2,game5 --max-clips 0 --detectors repo,tracknet --bounce repo,catboost
 
 Opsi lain:
     --max-frames 0          batasi frame per klip (0 = semua), buat tes cepat
     --tol 7                 toleransi jarak benar (pixel)
     --bounce-tol 2          toleransi bounce (frame)
-    --tracknet-repo PATH    folder kode TrackNet (default: datasets/tracknet, fallback ../TrackNet)
-    --tracknet-weights PATH bobot TrackNet (default: models/tracknet.pt, fallback models/model_best.pt)
+    --tracknet-weights PATH bobot TrackNet (default: TRACKNET_WEIGHTS = models/tracknet.pt)
+    --tracknet-backend B    torch | openvino | openvino_int8 (default: TRACKNET_BACKEND dari .env)
+    --games game2,game5     cuma klip dari folder game ini
+    --split test            cuma game di split itu (datasets/prepared/tracknet_splits.json)
     --catboost-model PATH   model bounce CatBoost
     --out eval_output
 
@@ -52,7 +53,7 @@ Output:
 """
 import argparse
 import csv
-import importlib.util
+import json
 import math
 import statistics
 import sys
@@ -65,6 +66,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from app.core.config import settings  # noqa: E402
 from app.vision.ball_detector import BallDetector  # noqa: E402
 from app.vision.ball_tracker import BallTracker  # noqa: E402
 from app.vision.bounce_detector import BounceDetector  # noqa: E402
@@ -107,76 +109,6 @@ class HsvOnlyDetector(BallDetector):
         self.model = None
 
 
-class TrackNetDetector:
-    """TrackNet (yastrebksv) dibungkus dengan interface yang sama: detect(frame) -> (x, y, conf) | None.
-
-    TrackNet butuh 3 frame berurutan, jadi detector ini nyimpen 2 frame sebelumnya.
-    Panggil reset() tiap ganti klip. Postprocess-nya mengikuti TennisProject (yastrebksv):
-    heatmap -> threshold -> HoughCircles, pilih lingkaran yang dekat prediksi sebelumnya.
-    """
-    W, H = 640, 360
-
-    def __init__(self, repo_dir, weights, device=None):
-        import torch
-        repo_dir, weights = Path(repo_dir), Path(weights)
-        model_py = repo_dir / "model.py"
-        if not model_py.exists():
-            sys.exit(f"TrackNet repo nggak ketemu: {model_py}\n"
-                     f"Clone dulu: git clone https://github.com/yastrebksv/TrackNet.git  (atau pakai --tracknet-repo)")
-        if not weights.exists():
-            sys.exit(f"Bobot TrackNet nggak ketemu: {weights}\n"
-                     f"Taruh bobot TrackNet di models/tracknet.pt (atau pakai --tracknet-weights)")
-        spec = importlib.util.spec_from_file_location("tracknet_model", model_py)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        self.torch = torch
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = mod.BallTrackerNet()
-        self.model.load_state_dict(torch.load(str(weights), map_location=self.device))
-        self.model = self.model.to(self.device).eval()
-        print(f"  TrackNet loaded di {self.device}")
-        self.reset()
-
-    def reset(self):
-        self.buf = []          # frame resize 640x360, maks 3
-        self.prev = None       # prediksi sebelumnya (skala asli)
-        self.scale_xy = (2.0, 2.0)
-
-    def _postprocess(self, output):
-        # Sama dengan TennisProject/ball_detector.py (termasuk cast uint8-nya)
-        fm = (output * 255).reshape((self.H, self.W)).astype(np.uint8)
-        _, heat = cv2.threshold(fm, 127, 255, cv2.THRESH_BINARY)
-        circles = cv2.HoughCircles(heat, cv2.HOUGH_GRADIENT, dp=1, minDist=1, param1=50, param2=2,
-                                   minRadius=2, maxRadius=7)
-        if circles is None:
-            return None
-        sx, sy = self.scale_xy
-        if self.prev is not None:
-            for cx, cy, _ in circles[0]:
-                x, y = cx * sx, cy * sy
-                if math.hypot(x - self.prev[0], y - self.prev[1]) < 80:
-                    return float(x), float(y)
-            return None
-        cx, cy, _ = circles[0][0]
-        return float(cx * sx), float(cy * sy)
-
-    def detect(self, frame):
-        h, w = frame.shape[:2]
-        self.scale_xy = (w / self.W, h / self.H)
-        self.buf.append(cv2.resize(frame, (self.W, self.H)))
-        self.buf = self.buf[-3:]
-        if len(self.buf) < 3:
-            return None
-        imgs = np.concatenate((self.buf[2], self.buf[1], self.buf[0]), axis=2)  # (now, prev, preprev)
-        inp = np.expand_dims(np.rollaxis(imgs.astype(np.float32) / 255.0, 2, 0), 0)
-        with self.torch.no_grad():
-            out = self.model(self.torch.from_numpy(inp).float().to(self.device))
-        output = out.argmax(dim=1).detach().cpu().numpy()
-        pred = self._postprocess(output)
-        self.prev = pred
-        return None if pred is None else (pred[0], pred[1], 1.0)
-
-
 def make_detector(name, args):
     if name == "repo":
         return BallDetector()
@@ -187,7 +119,12 @@ def make_detector(name, args):
     if name == "hsv_only":
         return HsvOnlyDetector()
     if name == "tracknet":
-        return TrackNetDetector(args.tracknet_repo, args.tracknet_weights)
+        # Detector yang SAMA dengan app (app/vision/tracknet_detector.py), backend bisa dipilih
+        from app.vision.tracknet_detector import TrackNetBallDetector
+        det = TrackNetBallDetector(args.tracknet_weights, settings.TORCH_DEVICE, backend=args.tracknet_backend,
+                                   int8_path=settings.TRACKNET_INT8_MODEL, ov_precision=settings.OPENVINO_PRECISION)
+        print(f"  TrackNet backend: {det.backend} ({det.device})")
+        return det
     raise ValueError(name)
 
 
@@ -445,22 +382,15 @@ def main():
     ap.add_argument("--max-frames", type=int, default=0)
     ap.add_argument("--tol", type=float, default=7.0)
     ap.add_argument("--bounce-tol", type=int, default=2)
-    ap.add_argument("--tracknet-repo", default=None,
-                    help="default: datasets/tracknet (branch development), kalau nggak ada ../TrackNet")
-    ap.add_argument("--tracknet-weights", default=None,
-                    help="default: models/tracknet.pt, kalau nggak ada models/model_best.pt")
+    ap.add_argument("--tracknet-weights", default=settings.TRACKNET_WEIGHTS)
+    ap.add_argument("--tracknet-backend", default=settings.TRACKNET_BACKEND,
+                    help="torch | openvino | openvino_int8 (default: dari .env / TRACKNET_BACKEND)")
+    ap.add_argument("--games", default=None, help="filter folder game, pisah koma (misal game2,game5)")
+    ap.add_argument("--split", default=None, choices=["train", "validation", "test"],
+                    help="filter pakai datasets/prepared/tracknet_splits.json (branch development)")
     ap.add_argument("--catboost-model", default=str(ROOT / "models" / "ctb_regr_bounce.cbm"))
     ap.add_argument("--out", default="eval_output")
     args = ap.parse_args()
-
-    # Default path ngikutin struktur branch development, fallback ke lokasi lama
-    if args.tracknet_repo is None:
-        cands = [ROOT / "datasets" / "tracknet", ROOT.parent / "TrackNet"]
-        args.tracknet_repo = str(next((c for c in cands if (c / "model.py").exists()), cands[-1]))
-    if args.tracknet_weights is None:
-        cands = [ROOT / "models" / "tracknet.pt", ROOT / "models" / "model_best.pt",
-                 ROOT / "datasets" / "tracknet" / "tracknet_weights.pt"]
-        args.tracknet_weights = str(next((c for c in cands if c.exists()), cands[0]))
 
     det_names = [d.strip() for d in args.detectors.split(",") if d.strip()]
     bnc_names = [b.strip() for b in args.bounce.split(",") if b.strip()]
@@ -474,6 +404,20 @@ def main():
     clips = find_clips(args.data)
     if not clips:
         sys.exit(f"Nggak ada Label.csv di bawah {args.data}. Pastikan foldernya hasil extract dataset TrackNet.")
+    games = None
+    if args.games:
+        games = {g.strip() for g in args.games.split(",") if g.strip()}
+    if args.split:
+        split_file = ROOT / "datasets" / "prepared" / "tracknet_splits.json"
+        if not split_file.exists():
+            sys.exit(f"{split_file} nggak ada (merge branch development dulu), atau pakai --games")
+        mapping = json.loads(split_file.read_text(encoding="utf-8"))["group_to_split"]
+        sel = {g for g, sp in mapping.items() if sp == args.split}
+        games = sel if games is None else games & sel
+    if games is not None:
+        clips = [c for c in clips if c.parent.name in games]
+        if not clips:
+            sys.exit(f"Nggak ada klip dari game {sorted(games)} di {args.data}")
     if args.max_clips:
         clips = clips[:args.max_clips]
     print(f"{len(clips)} klip: " + ", ".join(f"{c.parent.name}/{c.name}" for c in clips))
@@ -542,6 +486,13 @@ def main():
 
     bar = "=" * 78
     print(f"\n{bar}\nTOTAL ({len(clips)} klip, toleransi {args.tol:g} px, bounce +-{args.bounce_tol} frame)\n{bar}")
+    summary = {
+        "clips": [f"{c.parent.name}/{c.name}" for c in clips],
+        "frames": sum(r["frames"] for r in det_rows if r["detector"] == det_names[0]),
+        "tol_px": args.tol, "bounce_tol_frames": args.bounce_tol,
+        "tracknet_backend": args.tracknet_backend if "tracknet" in det_names else None,
+        "ball": {}, "bounce": {},
+    }
     print("A. DETEKSI BOLA")
     print(f"{'detector':12s} {'P':>8s} {'R':>8s} {'F1':>8s} {'err med px':>11s} {'fps':>7s}")
     for d in det_names:
@@ -552,6 +503,9 @@ def main():
         fps = statistics.mean([r["fps"] for r in rs]) if rs else 0
         print(f"{d:12s} {fmt(p, 1):>8s} {fmt(rc, 1):>8s} {fmt(f1, 1):>8s} "
               f"{fmt(statistics.median(errs)) if errs else '-':>11s} {fps:7.1f}")
+        summary["ball"][d] = {**t, "precision": round(p, 4), "recall": round(rc, 4), "f1": round(f1, 4),
+                              "median_err_px": round(statistics.median(errs), 2) if errs else None,
+                              "fps": round(fps, 2)}
 
     print("\nB. BOUNCE  (sumber posisi bola x metode bounce)")
     print(f"{'sumber':12s} {'metode':10s} {'P':>8s} {'R':>8s} {'F1':>8s} {'benar/asli':>11s} {'@pukulan':>9s}")
@@ -562,6 +516,8 @@ def main():
             p, rc, f1 = prf(t["b_tp"], t["b_fp"], t["b_fn"])
             print(f"{src:12s} {b:10s} {fmt(p, 1):>8s} {fmt(rc, 1):>8s} {fmt(f1, 1):>8s} "
                   f"{str(t['b_tp']) + '/' + str(t['b_gt']):>11s} {t['b_fp_on_hit']:>9d}")
+            summary["bounce"][f"{src}+{b}"] = {**t, "precision": round(p, 4), "recall": round(rc, 4),
+                                               "f1": round(f1, 4)}
 
     print("\nCara baca:")
     print("  - P/R/F1 bola : seberapa sering posisi bola ketemu & akurat (<= tol px)")
@@ -569,7 +525,9 @@ def main():
     print("  - ORACLE      : metode bounce dikasih posisi bola SEMPURNA dari label")
     if "tracknet" in det_names or "catboost" in bnc_names:
         print("  - INGAT: TrackNet & CatBoost dilatih pakai dataset ini -> skornya kemungkinan terlalu bagus.")
+    (out / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(f"\nCSV: {(out / 'results.csv').resolve()}")
+    print(f"Ringkasan: {(out / 'summary.json').resolve()}")
 
 
 if __name__ == "__main__":
