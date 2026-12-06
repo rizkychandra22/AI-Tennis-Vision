@@ -63,3 +63,7 @@ Jika sebuah keputusan belum dibuat, catat pada task terkait beserta dampaknya. J
 ## Pekerjaan yang sengaja ditunda
 
 Roboflow, OpenSportsLab, dan InOrOut belum diunduh. Arahan pengguna terakhir adalah mengerjakan data yang tersedia karena akses akun belum siap. Persiapan dilanjutkan untuk TrackNet, Court Keypoints, dan Mendeley. Task D07 menyimpan langkah unduhan yang dapat dilanjutkan ketika pengguna mengaktifkannya kembali.
+
+## Laporan analisis
+
+- [Analisis hasil upload `test-up-01.mp4`](report/01-analisis-hasil-upload.md) — temuan kalibrasi, IN/OUT, pantulan dan timestamp, speed, keterlacakan JSON, serta latensi pemrosesan.
