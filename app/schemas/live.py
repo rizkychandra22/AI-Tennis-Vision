@@ -1,16 +1,17 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Optional
 from app.schemas.analysis import Point2D, BounceEvent
 
 
 class LiveFrameTelemetry(BaseModel):
+    session_id: str
     frame_idx: int
     timestamp: float
     ball_detected: bool
     current_speed_kmh: float
     bounce_detected: bool
     last_bounce: Optional[BounceEvent] = None
-    recent_trajectory: List[Point2D] = []
+    recent_trajectory: List[Point2D] = Field(default_factory=list)
 
 
 class CalibrationRequest(BaseModel):
@@ -20,6 +21,7 @@ class CalibrationRequest(BaseModel):
     3. Bottom-Right (near baseline right)
     4. Bottom-Left (near baseline left)
     """
+    session_id: str
     corners: List[Point2D]
 
 

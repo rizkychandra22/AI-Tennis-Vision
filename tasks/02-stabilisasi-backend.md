@@ -38,12 +38,14 @@ Kriteria selesai: input gagal tidak mengembalikan `calibrated=true` dan tidak me
 
 Prioritas: P1. Dependensi: identitas `session_id` yang sudah ada. Rancang pengikatan kalibrasi terlebih dahulu, kemudian gunakan kontrak tersebut pada I02.
 
-- [ ] Buat pipeline/tracker/kalibrasi/counter terpisah untuk setiap sumber.
-- [ ] Ikat perubahan kalibrasi ke sesi yang dimaksud.
-- [ ] Bersihkan state dan resource pada disconnect, timeout, dan penutupan aplikasi.
-- [ ] Uji dua kamera dengan lintasan/kalibrasi berbeda serta reconnect.
+Penanggung jawab: **Rizky Chandra**. Implementasi berlangsung pada branch turunan **`feat/live-session-state`** dari induk `feat/live-stream`. Status: **selesai pada level unit/API dengan sumber frame simulasi**. Implementasi dan delapan pengujian B04 ada pada `app/services/live_service.py`, `app/api/live.py`, dan `tests/test_live_sessions.py`. Target PR branch turunan adalah induk live, lalu induk menuju `development` setelah integrasi.
 
-Kriteria selesai: perubahan satu sesi tidak mengubah telemetry atau kalibrasi sesi lain; state sesi baru bersih.
+- [x] Buat pipeline/tracker/kalibrasi/counter/lintasan terpisah untuk setiap sesi.
+- [x] Ikat perubahan kalibrasi REST dan WebSocket ke sesi yang dimaksud; REST menolak ID tidak aktif dengan 404.
+- [x] Bersihkan state dan resource pada disconnect, idle timeout 60 detik, dan shutdown aplikasi.
+- [x] Uji dua sesi sumber frame simulasi dengan lintasan/kalibrasi berbeda serta reconnect; kamera fisik dan resource model diuji pada integrasi I02/V02.
+
+Kriteria selesai: perubahan satu sesi tidak mengubah telemetry atau kalibrasi sesi lain; state sesi baru bersih. Terpenuhi oleh delapan test khusus B04. Batas: setiap sesi menginisialisasi `VisionPipeline` sendiri sehingga memori dan throughput beberapa kamera perlu diukur pada V02/V03.
 
 ## B05 — Gunakan dasar waktu yang benar
 

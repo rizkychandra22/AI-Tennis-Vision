@@ -10,9 +10,9 @@ Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` be
 | --- | --- | --- |
 | Dokumentasi awal | Selesai sebagai snapshot kode dan inventaris | Perlu diperbarui saat implementasi berubah |
 | [01 — Persiapan data](01-persiapan-data.md) | Persiapan teknis data lokal selesai; validasi lanjutan terbuka | Ekstraksi, decode, split/loader selesai; sinkronisasi/kontak, data HP, dan ketentuan upstream masih terbuka |
-| [02 — Stabilisasi backend](02-stabilisasi-backend.md) | Belum selesai | Masalah review belum diperbaiki hanya karena sudah didokumentasikan |
+| [02 — Stabilisasi backend](02-stabilisasi-backend.md) | Sedang dikerjakan | B04 sesi live selesai pada level unit/API; B01–B03 dan B05–B08 masih terbuka |
 | [03 — Model dan pipeline](03-model-dan-pipeline.md) | Belum selesai | Model tambahan belum terintegrasi atau dievaluasi pada proyek |
-| [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | UI masih prototipe, live belum terisolasi, WebRTC belum memproses track |
+| [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | UI masih prototipe, isolasi live sedang dikerjakan, WebRTC belum memproses track |
 | [05 — Validasi dan rilis](05-validasi-dan-rilis.md) | Belum selesai | Belum ada hasil penerimaan end-to-end atau persetujuan rilis |
 
 ## Bukti yang sudah tersedia
@@ -28,11 +28,20 @@ Keberadaan modul API/vision dicatat sebagai baseline kode pada dokumen arsitektu
 
 Jalur video rekaman/upload dikerjakan **Prima Pratama**. Jalur live saat permainan berlangsung dikerjakan **Rizky Chandra** dan menjadi fokus pendampingan asisten. Pembagian ini tidak menandai implementasi sebagai selesai.
 
-1. B04/B05: pisahkan state per sesi dan gunakan dasar waktu capture yang jelas.
-2. B01–B03 dan B08: pastikan hasil vision live valid serta koordinasikan perubahan modul bersama dengan jalur video.
-3. I02 dan B06: sambungkan kamera, kalibrasi sesi, telemetry, antrean frame, reconnect, dan pelepasan resource.
-4. I05: tetapkan transport berdasarkan perangkat; lengkapi ingest jika WebRTC atau RTSP dipilih.
-5. D05 dan V01–V03: uji rekaman/sumber kamera yang mewakili penggunaan live, akurasi hasil, latensi, dan kestabilan sesi.
+| Urutan | Pekerjaan | Hasil yang harus dibuktikan |
+| --- | --- | --- |
+| 1 | **B04 — isolasi sesi live** | Selesai unit/API dengan frame simulasi; kamera fisik dan beban pipeline diteruskan ke I02/V02 |
+| 2 | B02, B03, B01 — kebenaran hasil dasar | Prediksi berhenti ketika deteksi lama hilang, kalibrasi invalid ditolak, dan kecepatan tanpa bukti tidak diisi angka acak |
+| 3 | B05 — kontrak waktu | Timestamp capture dan waktu server dibedakan; frame gap/interval tidak seragam ditangani; selaraskan schema dengan Prima |
+| 4 | I02 dan B06 — kamera sampai telemetry | Kamera mengirim frame/timestamp ke sesi yang benar, hasil tampil live, antrean dibatasi, reconnect dan cleanup diuji |
+| 5 | B08 dan integrasi dengan I03 | Kontrak vision video/live konsisten dan pemrosesan video milik Prima tidak menghambat live |
+| 6 | M01–M06, D05, V01–V03 sesuai dependensi | Evaluasi baseline/model pada sumber kamera yang relevan, uji akurasi, latensi, frame drop, dan kestabilan sesi |
+
+Branch induk **`feat/live-stream`** memuat [ketentuan umum live](../docs/08-live-streaming.md). B04 selesai pada level unit/API di branch turunan `feat/live-session-state`; delapan test khusus B04 lulus. Validasi kamera fisik/resource model dilakukan pada I02/V02. Setiap branch turunan diajukan ke induk; induk diajukan ke `development` setelah integrasi live diuji. Panduan: [alur branch tim](../docs/07-panduan-pengembangan.md#alur-branch-tim).
+
+Pengujian model: **M01** untuk smoke test dan baseline bobot, **M02–M06** untuk pengujian tiap fitur vision, **V02** untuk regresi/integrasi live, dan **V03** untuk akurasi serta latensi sistem pada data kamera HP yang terpisah. Kriteria dan perangkat ditetapkan lebih awal pada **V01**; hasil eksperimen dicatat sebelum model dipakai sebagai klaim fitur.
+
+WebSocket JPEG yang sudah ada dapat dipakai sebagai baseline awal I02. Keputusan transport final I05 mengikuti perangkat dan kebutuhan latensi pada V01; WebRTC/RTSP hanya diimplementasikan jika dipilih. Penetapan skenario V01 dapat berjalan sejak awal agar pengujian tidak menunggu akhir proyek.
 
 I01 dan implementasi pemrosesan video I03 menjadi tanggung jawab Prima Pratama. Pengujian bahwa upload tidak menghambat live serta kontrak modul vision/hasil merupakan pekerjaan integrasi bersama Prima Pratama dan Rizky Chandra. Penyimpanan rekaman sesi live masih perlu ditentukan cakupannya.
 
