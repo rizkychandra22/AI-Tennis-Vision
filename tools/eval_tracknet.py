@@ -7,7 +7,12 @@ Dataset TrackNet = klip rally tenis 1280x720 @30fps, tiap frame punya label:
 Download: https://drive.google.com/drive/folders/11r0RUaQHX7I3ANkaYG4jOxXK1OYo01Ut
 
 Script ini NGGAK ngubah kode app. Pipeline-nya sama dengan video_service.py:
-BallDetector -> BallTracker (repo) -> deteksi bounce.
+detector bola -> (opsional BallTracker lama) -> deteksi bounce.
+
+Tracker (--tracker):
+  none       default, sama dengan video_service sekarang: posisi = deteksi asli saja
+  repo       BallTracker lama (extrapolasi kecepatan konstan, nggak berhenti selama bola hilang - B02).
+             Dipakai buat ngulang angka lama / ngebandingin efeknya.
 
 Detector bola (--detectors):
   repo       BallDetector repo apa adanya (YOLO COCO @640 + fallback warna HSV)
@@ -54,7 +59,6 @@ Output:
 import argparse
 import csv
 import json
-import importlib.util
 import math
 import statistics
 import sys
@@ -108,76 +112,6 @@ class HsvOnlyDetector(BallDetector):
     def __init__(self):  # skip load YOLO
         self.conf_threshold = 0.0
         self.model = None
-
-
-class TrackNetDetector:
-    """TrackNet (yastrebksv) dibungkus dengan interface yang sama: detect(frame) -> (x, y, conf) | None.
-
-    TrackNet butuh 3 frame berurutan, jadi detector ini nyimpen 2 frame sebelumnya.
-    Panggil reset() tiap ganti klip. Postprocess-nya mengikuti TennisProject (yastrebksv):
-    heatmap -> threshold -> HoughCircles, pilih lingkaran yang dekat prediksi sebelumnya.
-    """
-    W, H = 640, 360
-
-    def __init__(self, repo_dir, weights, device=None):
-        import torch
-        repo_dir, weights = Path(repo_dir), Path(weights)
-        model_py = repo_dir / "model.py"
-        if not model_py.exists():
-            sys.exit(f"TrackNet repo nggak ketemu: {model_py}\n"
-                     f"Clone dulu: git clone https://github.com/yastrebksv/TrackNet.git  (atau pakai --tracknet-repo)")
-        if not weights.exists():
-            sys.exit(f"Bobot TrackNet nggak ketemu: {weights}\n"
-                     f"Taruh bobot TrackNet di models/tracknet.pt (atau pakai --tracknet-weights)")
-        spec = importlib.util.spec_from_file_location("tracknet_model", model_py)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        self.torch = torch
-        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
-        self.model = mod.BallTrackerNet()
-        self.model.load_state_dict(torch.load(str(weights), map_location=self.device))
-        self.model = self.model.to(self.device).eval()
-        print(f"  TrackNet loaded di {self.device}")
-        self.reset()
-
-    def reset(self):
-        self.buf = []          # frame resize 640x360, maks 3
-        self.prev = None       # prediksi sebelumnya (skala asli)
-        self.scale_xy = (2.0, 2.0)
-
-    def _postprocess(self, output):
-        # Sama dengan TennisProject/ball_detector.py (termasuk cast uint8-nya)
-        fm = (output * 255).reshape((self.H, self.W)).astype(np.uint8)
-        _, heat = cv2.threshold(fm, 127, 255, cv2.THRESH_BINARY)
-        circles = cv2.HoughCircles(heat, cv2.HOUGH_GRADIENT, dp=1, minDist=1, param1=50, param2=2,
-                                   minRadius=2, maxRadius=7)
-        if circles is None:
-            return None
-        sx, sy = self.scale_xy
-        if self.prev is not None:
-            for cx, cy, _ in circles[0]:
-                x, y = cx * sx, cy * sy
-                if math.hypot(x - self.prev[0], y - self.prev[1]) < 80:
-                    return float(x), float(y)
-            return None
-        cx, cy, _ = circles[0][0]
-        return float(cx * sx), float(cy * sy)
-
-    def detect(self, frame):
-        h, w = frame.shape[:2]
-        self.scale_xy = (w / self.W, h / self.H)
-        self.buf.append(cv2.resize(frame, (self.W, self.H)))
-        self.buf = self.buf[-3:]
-        if len(self.buf) < 3:
-            return None
-        imgs = np.concatenate((self.buf[2], self.buf[1], self.buf[0]), axis=2)  # (now, prev, preprev)
-        inp = np.expand_dims(np.rollaxis(imgs.astype(np.float32) / 255.0, 2, 0), 0)
-        with self.torch.no_grad():
-            out = self.model(self.torch.from_numpy(inp).float().to(self.device))
-        output = out.argmax(dim=1).detach().cpu().numpy()
-        pred = self._postprocess(output)
-        self.prev = pred
-        return None if pred is None else (pred[0], pred[1], 1.0)
 
 
 def make_detector(name, args):
@@ -392,7 +326,7 @@ def bounce_eval(pred_frames, rows, tol):
 def run_clip(clip, rows, det, args, frame_writer):
     if hasattr(det, "reset"):
         det.reset()
-    tracker = BallTracker(detector=det)  # tracker baru per klip, sama kayak video_service
+    tracker = BallTracker(detector=det) if args.tracker == "repo" else None
     track, tp, fp, fn, tn, errs = [], 0, 0, 0, 0, []
     n = len(rows) if not args.max_frames else min(len(rows), args.max_frames)
     t0 = time.perf_counter()
@@ -401,7 +335,12 @@ def run_clip(clip, rows, det, args, frame_writer):
         img = cv2.imread(str(clip / r["file"]))
         if img is None:
             print(f"  !! gambar nggak kebaca: {clip / r['file']}")
-        pred = tracker.update(img, i) if img is not None else None
+        if img is None:
+            pred = None
+        elif tracker is not None:
+            pred = tracker.update(img, i)
+        else:
+            pred = det.detect(img)
         track.append(None if pred is None else (pred[0], pred[1]))
         gt_present = r["x"] is not None
         if gt_present and img is not None:  # label di luar frame = bola nggak kelihatan
@@ -456,21 +395,14 @@ def main():
     ap.add_argument("--tracknet-weights", default=settings.TRACKNET_WEIGHTS)
     ap.add_argument("--tracknet-backend", default=settings.TRACKNET_BACKEND,
                     help="torch | openvino | openvino_int8 (default: dari .env / TRACKNET_BACKEND)")
+    ap.add_argument("--tracker", default="none", choices=["none", "repo"],
+                    help="none = sama dengan video_service (default); repo = BallTracker lama (extrapolasi)")
     ap.add_argument("--games", default=None, help="filter folder game, pisah koma (misal game2,game5)")
     ap.add_argument("--split", default=None, choices=["train", "validation", "test"],
                     help="filter pakai datasets/prepared/tracknet_splits.json (branch development)")
     ap.add_argument("--catboost-model", default=str(ROOT / "models" / "ctb_regr_bounce.cbm"))
     ap.add_argument("--out", default="eval_output")
     args = ap.parse_args()
-
-    # Default path ngikutin struktur branch development, fallback ke lokasi lama
-    if args.tracknet_repo is None:
-        cands = [ROOT / "datasets" / "tracknet", ROOT.parent / "TrackNet"]
-        args.tracknet_repo = str(next((c for c in cands if (c / "model.py").exists()), cands[-1]))
-    if args.tracknet_weights is None:
-        cands = [ROOT / "models" / "tracknet.pt", ROOT / "models" / "model_best.pt",
-                 ROOT / "datasets" / "tracknet" / "tracknet_weights.pt"]
-        args.tracknet_weights = str(next((c for c in cands if c.exists()), cands[0]))
 
     det_names = [d.strip() for d in args.detectors.split(",") if d.strip()]
     bnc_names = [b.strip() for b in args.bounce.split(",") if b.strip()]
@@ -565,11 +497,12 @@ def main():
         return {k: sum(r.get(k, 0) or 0 for r in rs) for k in keys}
 
     bar = "=" * 78
-    print(f"\n{bar}\nTOTAL ({len(clips)} klip, toleransi {args.tol:g} px, bounce +-{args.bounce_tol} frame)\n{bar}")
+    print(f"\n{bar}\nTOTAL ({len(clips)} klip, toleransi {args.tol:g} px, bounce +-{args.bounce_tol} frame, "
+          f"tracker {args.tracker})\n{bar}")
     summary = {
         "clips": [f"{c.parent.name}/{c.name}" for c in clips],
         "frames": sum(r["frames"] for r in det_rows if r["detector"] == det_names[0]),
-        "tol_px": args.tol, "bounce_tol_frames": args.bounce_tol,
+        "tol_px": args.tol, "bounce_tol_frames": args.bounce_tol, "tracker": args.tracker,
         "tracknet_backend": args.tracknet_backend if "tracknet" in det_names else None,
         "ball": {}, "bounce": {},
     }

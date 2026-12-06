@@ -139,7 +139,8 @@ def load_runner(weights_path: str, device: str = "auto", backend: str = "torch",
             return np.asarray(compiled(inp)[out]).reshape(1, -1)
 
         logger.info("TrackNet backend %s (%s)", backend, xml)
-        return run_ov, backend, f"cpu-openvino-{ov_precision}"
+        label = "cpu-openvino-int8" if backend == "openvino_int8" else f"cpu-openvino-{ov_precision}"
+        return run_ov, backend, label
 
     raise ValueError(f"TRACKNET_BACKEND tidak dikenal: {backend} (pilihan: torch, openvino, openvino_int8)")
 

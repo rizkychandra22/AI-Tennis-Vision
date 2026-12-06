@@ -16,13 +16,30 @@ class AnalysisService:
         self._memory_cache: Dict[str, VideoAnalysisResponse] = {}
 
     def save_result(self, result: VideoAnalysisResponse):
-        self._memory_cache[result.video_id] = result
+        """Simpan hasil ke RESULTS_DIR/<video_id>.json.
+
+        Ditulis ke file sementara dulu lalu di-rename (os.replace), jadi nggak pernah ada JSON setengah jadi.
+        Kalau gagal, error DITERUSKAN (bukan cuma di-print) supaya job jadi 'failed' / endpoint balikin 500,
+        bukan ngaku selesai padahal hasilnya nggak tersimpan.
+        """
+        if not _SAFE_ID.match(result.video_id or ""):
+            raise ValueError(f"video_id tidak valid untuk nama file: {result.video_id!r}")
+        os.makedirs(settings.RESULTS_DIR, exist_ok=True)
         file_path = os.path.join(settings.RESULTS_DIR, f"{result.video_id}.json")
+        tmp_path = file_path + ".tmp"
         try:
-            with open(file_path, "w", encoding="utf-8") as f:
+            with open(tmp_path, "w", encoding="utf-8") as f:
                 f.write(result.model_dump_json(indent=2))
-        except Exception as e:
-            print(f"[AnalysisService] Error saving result to disk: {e}")
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp_path, file_path)
+        except Exception:
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
+            raise
+        self._memory_cache[result.video_id] = result
 
     def list_results(self, limit: int = 50) -> List[VideoAnalysisResponse]:
         """Hasil analisis yang tersimpan di RESULTS_DIR, terbaru dulu (berdasarkan waktu file)."""

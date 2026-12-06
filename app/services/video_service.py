@@ -13,7 +13,6 @@ import numpy as np
 from app.core.config import settings
 from app.vision.court import CourtModel
 from app.vision.ball_detector import BallDetector
-from app.vision.ball_tracker import BallTracker
 from app.vision.bounce_detector import BounceDetector
 from app.vision.in_out_classifier import InOutClassifier
 from app.schemas.analysis import (
@@ -180,6 +179,22 @@ class VideoService:
         warnings: List[str] = []
 
         cap = cv2.VideoCapture(video_path)
+        try:
+            return self._analyze_capture(cap, video_path, custom_corners, progress_cb, original_filename,
+                                         t_start, warnings)
+        finally:
+            cap.release()  # dilepas juga kalau gagal di tengah jalan
+
+    def _analyze_capture(
+        self,
+        cap: "cv2.VideoCapture",
+        video_path: str,
+        custom_corners: Optional[List[Tuple[float, float]]],
+        progress_cb: Optional[ProgressFn],
+        original_filename: Optional[str],
+        t_start: float,
+        warnings: List[str],
+    ) -> VideoAnalysisResponse:
         if not cap.isOpened():
             raise ValueError(f"Unable to open video source: {video_path}")
 
@@ -209,7 +224,6 @@ class VideoService:
 
         detector, detector_name, device = self._make_detector(warnings)
         bounce_fn, bounce_name = self._make_bounce(warnings)
-        ball_tracker = BallTracker(detector=detector)  # tracker baru per video
         classifier = InOutClassifier(court)
 
         track: Track = []                                   # per frame: (x, y) | None
@@ -221,7 +235,10 @@ class VideoService:
             ret, frame = cap.read()
             if not ret:
                 break
-            detect_res = ball_tracker.update(frame, frame_idx)
+            # Posisi bola = hasil deteksi asli saja. BallTracker lama sengaja nggak dipakai: extrapolasinya
+            # jalan terus tanpa batas waktu bola hilang (B02) -> titik palsu, bahkan di luar layar.
+            # Celah pendek di-interpolasi sendiri oleh CatBoost bounce (spline) di dalam metodenya.
+            detect_res = detector.detect(frame)
             if detect_res is not None:
                 bx, by, conf = detect_res
                 track.append((bx, by))
@@ -235,7 +252,6 @@ class VideoService:
             if frame_idx % 100 == 0:
                 el = time.perf_counter() - t_start
                 print(f"[VideoService] {frame_idx}/{total_frames} frame ({frame_idx / el:.1f} fps, {detector_name})")
-        cap.release()
         n_frames = frame_idx
         if progress_cb is not None:
             progress_cb(n_frames, max(total_frames, n_frames))
@@ -300,6 +316,7 @@ class VideoService:
             "device": device,
             "frames_processed": n_frames,
             "frames_with_ball": len(tracked),
+            "gap_fill": "none (trajectory = deteksi asli, frame tanpa deteksi dikosongkan)",
             "processing_seconds": round(elapsed, 1),
             "processing_fps": round(n_frames / elapsed, 2) if elapsed > 0 else None,
             "warnings": warnings,
