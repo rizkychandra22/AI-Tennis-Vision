@@ -10,6 +10,8 @@ Jalankan dari root project dengan venv aktif.
 | --- | --- |
 | `debug_detect.py` | Cek kenapa bola nggak kedeteksi di 1 video: YOLO @640 vs @1280, mask warna HSV sebelum/sesudah `MORPH_OPEN`. Output gambar panel + `summary.txt`. |
 | `eval_tracknet.py` | Ukur precision/recall/F1 deteksi bola + deteksi bounce di dataset TrackNet (label posisi bola & status bounce/pukulan). Bisa bandingin detector `repo`, `yolo1280`, `yolo_only`, `hsv_only`, `tracknet` dan metode bounce `repo`, `catboost`. |
+| `check_video_service.py` | Jalankan `video_service.process_video` (kode yang sama dengan endpoint upload) di 1 klip TrackNet berlabel, lalu bandingin bounce-nya dengan label. |
+| `bench_tracknet.py` | Ukur kecepatan + akurasi tiap backend TrackNet (`torch`, `openvino`, `openvino_int8`, `openvino_bf16`) di mesin ini, lalu kasih rekomendasi `TRACKNET_BACKEND` buat `.env`. Model INT8 dibuat otomatis (kalibrasi pakai klip lain). Butuh `pip install openvino nncf "numpy<2"`. |
 | `test_court.py` | Deteksi 14 titik lapangan otomatis (TennisCourtDetector) + homography. Ngeluarin `calibration_corners` yang bisa langsung dipakai `POST /api/v1/analysis/analyze`. Bisa juga ngukur akurasi di dataset court keypoints. |
 
 ## Contoh
@@ -50,6 +52,14 @@ Dataset TrackNet `game1`, Clip1 + Clip10 (316 frame, 8 bounce), toleransi 7 px, 
 | TrackNet | CatBoost | 7 / 8 | 0 | 93,3% |
 | ORACLE (posisi asli label) | repo | 2 / 8 | 4 | 28,6% |
 | ORACLE (posisi asli label) | CatBoost | 7 / 8 | 0 | 93,3% |
+
+**Deteksi lapangan** (`test_court.py`, TennisCourtDetector pretrained, game1/Clip1, 5 frame)
+
+| Titik ketemu | Error konsistensi | Geser pojok antar frame | Waktu |
+| --- | --- | --- | --- |
+| 14/14 di semua frame | 1,1-1,9 px | 0,7 px | +-1,3 s/frame (CPU) |
+
+Pembanding: tebakan `set_default_perspective` di `court.py` meleset 100-180 px dari pojok aslinya di klip ini.
 
 ## Catatan penting
 

@@ -77,12 +77,14 @@ class CourtModel:
         import torch.nn.functional as F
         from tracknet import BallTrackerNet
         from postprocess import postprocess, refine_kps
-        from homography import get_trans_matrix, refer_kps
         from court_reference import CourtReference
         self.torch, self.F = torch, F
         self.postprocess, self.refine_kps = postprocess, refine_kps
-        self.get_trans_matrix, self.refer_kps = get_trans_matrix, refer_kps
         self.ref = CourtReference()
+        self.refer_kps = np.array(self.ref.key_points, dtype=np.float32).reshape((-1, 1, 2))
+        # index 4 titik untuk tiap 12 konfigurasi homography (sama dengan homography.py)
+        self.conf_ind = {k: [self.ref.key_points.index(p) for p in self.ref.court_conf[k][:4]]
+                         for k in range(1, 13)}
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.model = BallTrackerNet(out_channels=15)
         self.model.load_state_dict(torch.load(str(weights), map_location=self.device))
@@ -114,6 +116,29 @@ class CourtModel:
                         pass
             pts.append((x, y) if x is not None and y is not None else (None, None))
         return pts, self.get_trans_matrix(pts)
+
+    def get_trans_matrix(self, points):
+        """Sama dengan TennisCourtDetector/homography.py, tapi jarak dihitung pakai numpy.
+        (Versi aslinya ngirim titik bentuk (1,2) ke scipy.distance.euclidean -> error di scipy 1.17.)
+        Coba 12 kombinasi 4 titik, pilih matrix yang paling cocok dengan titik-titik lainnya."""
+        best, best_err = None, np.inf
+        for k in range(1, 13):
+            inds = self.conf_ind[k]
+            inters = [points[i] for i in inds]
+            if any(p[0] is None or p[1] is None for p in inters):
+                continue
+            matrix, _ = cv2.findHomography(np.float32(self.ref.court_conf[k]), np.float32(inters), method=0)
+            if matrix is None:
+                continue
+            trans = cv2.perspectiveTransform(self.refer_kps, matrix).reshape(-1, 2)
+            dists = [float(np.hypot(points[i][0] - trans[i][0], points[i][1] - trans[i][1]))
+                     for i in range(12) if i not in inds and points[i][0] is not None]
+            if not dists:
+                continue
+            err = float(np.mean(dists))
+            if err < best_err:
+                best, best_err = matrix, err
+        return best
 
     def project(self, matrix):
         """14 titik referensi diproyeksikan ke gambar pakai homography."""

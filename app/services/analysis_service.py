@@ -1,8 +1,11 @@
 import os
+import re
 import json
-from typing import Optional, Dict
+from typing import Optional, Dict, List
 from app.core.config import settings
 from app.schemas.analysis import VideoAnalysisResponse
+
+_SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,100}$")
 
 
 class AnalysisService:
@@ -21,7 +24,26 @@ class AnalysisService:
         except Exception as e:
             print(f"[AnalysisService] Error saving result to disk: {e}")
 
+    def list_results(self, limit: int = 50) -> List[VideoAnalysisResponse]:
+        """Hasil analisis yang tersimpan di RESULTS_DIR, terbaru dulu (berdasarkan waktu file)."""
+        try:
+            files = [os.path.join(settings.RESULTS_DIR, f) for f in os.listdir(settings.RESULTS_DIR)
+                     if f.endswith(".json")]
+        except FileNotFoundError:
+            return []
+        files.sort(key=os.path.getmtime, reverse=True)
+        out = []
+        for fp in files:
+            res = self.get_result(os.path.splitext(os.path.basename(fp))[0])
+            if res is not None:
+                out.append(res)
+            if len(out) >= limit:
+                break
+        return out
+
     def get_result(self, video_id: str) -> Optional[VideoAnalysisResponse]:
+        if not _SAFE_ID.match(video_id or ""):  # cegah path traversal lewat video_id
+            return None
         if video_id in self._memory_cache:
             return self._memory_cache[video_id]
 
