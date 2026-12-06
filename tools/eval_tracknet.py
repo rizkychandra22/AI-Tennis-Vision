@@ -59,6 +59,7 @@ Output:
 import argparse
 import csv
 import json
+import importlib.util
 import math
 import statistics
 import sys
@@ -112,6 +113,76 @@ class HsvOnlyDetector(BallDetector):
     def __init__(self):  # skip load YOLO
         self.conf_threshold = 0.0
         self.model = None
+
+
+class TrackNetDetector:
+    """TrackNet (yastrebksv) dibungkus dengan interface yang sama: detect(frame) -> (x, y, conf) | None.
+
+    TrackNet butuh 3 frame berurutan, jadi detector ini nyimpen 2 frame sebelumnya.
+    Panggil reset() tiap ganti klip. Postprocess-nya mengikuti TennisProject (yastrebksv):
+    heatmap -> threshold -> HoughCircles, pilih lingkaran yang dekat prediksi sebelumnya.
+    """
+    W, H = 640, 360
+
+    def __init__(self, repo_dir, weights, device=None):
+        import torch
+        repo_dir, weights = Path(repo_dir), Path(weights)
+        model_py = repo_dir / "model.py"
+        if not model_py.exists():
+            sys.exit(f"TrackNet repo nggak ketemu: {model_py}\n"
+                     f"Clone dulu: git clone https://github.com/yastrebksv/TrackNet.git  (atau pakai --tracknet-repo)")
+        if not weights.exists():
+            sys.exit(f"Bobot TrackNet nggak ketemu: {weights}\n"
+                     f"Taruh bobot TrackNet di models/tracknet.pt (atau pakai --tracknet-weights)")
+        spec = importlib.util.spec_from_file_location("tracknet_model", model_py)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.torch = torch
+        self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        self.model = mod.BallTrackerNet()
+        self.model.load_state_dict(torch.load(str(weights), map_location=self.device))
+        self.model = self.model.to(self.device).eval()
+        print(f"  TrackNet loaded di {self.device}")
+        self.reset()
+
+    def reset(self):
+        self.buf = []          # frame resize 640x360, maks 3
+        self.prev = None       # prediksi sebelumnya (skala asli)
+        self.scale_xy = (2.0, 2.0)
+
+    def _postprocess(self, output):
+        # Sama dengan TennisProject/ball_detector.py (termasuk cast uint8-nya)
+        fm = (output * 255).reshape((self.H, self.W)).astype(np.uint8)
+        _, heat = cv2.threshold(fm, 127, 255, cv2.THRESH_BINARY)
+        circles = cv2.HoughCircles(heat, cv2.HOUGH_GRADIENT, dp=1, minDist=1, param1=50, param2=2,
+                                   minRadius=2, maxRadius=7)
+        if circles is None:
+            return None
+        sx, sy = self.scale_xy
+        if self.prev is not None:
+            for cx, cy, _ in circles[0]:
+                x, y = cx * sx, cy * sy
+                if math.hypot(x - self.prev[0], y - self.prev[1]) < 80:
+                    return float(x), float(y)
+            return None
+        cx, cy, _ = circles[0][0]
+        return float(cx * sx), float(cy * sy)
+
+    def detect(self, frame):
+        h, w = frame.shape[:2]
+        self.scale_xy = (w / self.W, h / self.H)
+        self.buf.append(cv2.resize(frame, (self.W, self.H)))
+        self.buf = self.buf[-3:]
+        if len(self.buf) < 3:
+            return None
+        imgs = np.concatenate((self.buf[2], self.buf[1], self.buf[0]), axis=2)  # (now, prev, preprev)
+        inp = np.expand_dims(np.rollaxis(imgs.astype(np.float32) / 255.0, 2, 0), 0)
+        with self.torch.no_grad():
+            out = self.model(self.torch.from_numpy(inp).float().to(self.device))
+        output = out.argmax(dim=1).detach().cpu().numpy()
+        pred = self._postprocess(output)
+        self.prev = pred
+        return None if pred is None else (pred[0], pred[1], 1.0)
 
 
 def make_detector(name, args):
@@ -403,6 +474,15 @@ def main():
     ap.add_argument("--catboost-model", default=str(ROOT / "models" / "ctb_regr_bounce.cbm"))
     ap.add_argument("--out", default="eval_output")
     args = ap.parse_args()
+
+    # Default path ngikutin struktur branch development, fallback ke lokasi lama
+    if args.tracknet_repo is None:
+        cands = [ROOT / "datasets" / "tracknet", ROOT.parent / "TrackNet"]
+        args.tracknet_repo = str(next((c for c in cands if (c / "model.py").exists()), cands[-1]))
+    if args.tracknet_weights is None:
+        cands = [ROOT / "models" / "tracknet.pt", ROOT / "models" / "model_best.pt",
+                 ROOT / "datasets" / "tracknet" / "tracknet_weights.pt"]
+        args.tracknet_weights = str(next((c for c in cands if c.exists()), cands[0]))
 
     det_names = [d.strip() for d in args.detectors.split(",") if d.strip()]
     bnc_names = [b.strip() for b in args.bounce.split(",") if b.strip()]
