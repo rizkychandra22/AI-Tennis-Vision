@@ -71,7 +71,7 @@ class JobService:
             res = video_service.process_video(video_path, custom_corners=corners, progress_cb=progress,
                                               original_filename=original_filename)
             self._update(job_id, status="done", finished_at=_now(), progress=1.0, eta_seconds=0.0,
-                         result_url=f"{settings.API_V1_STR}/analysis/result/{res.video_id}")
+                         result_url=f"{settings.API_STR}/analysis/result/{res.video_id}")
         except Exception as e:  # jangan ditelan diam-diam: simpan pesan error di job
             logger.exception("Job %s gagal", job_id)
             self._update(job_id, status="failed", finished_at=_now(), eta_seconds=None,
