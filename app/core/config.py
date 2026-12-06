@@ -8,7 +8,9 @@ class Settings(BaseSettings):
     APP_NAME: str = "Tennis Vision API"
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
-    API_V1_STR: str = "/api/v1"
+    API_STR: str = "/api/v1"
+    HOST: str = "127.0.0.1"
+    PORT: int = 8080
 
     # Directories
     UPLOAD_DIR: str = "data/uploads"
@@ -17,7 +19,7 @@ class Settings(BaseSettings):
 
     # Model & Vision
     YOLO_MODEL_NAME: str = "yolov8n.pt"
-    BALL_CONF_THRESHOLD: float = 0.20
+    BALL_CONF_THRESHOLD: float = 0.35
     TRACKER_BUFFER_SIZE: int = 30
 
     # Pipeline mode VIDEO (upload). Mode live TIDAK memakai setting ini.

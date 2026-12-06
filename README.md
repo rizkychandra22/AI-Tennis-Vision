@@ -17,6 +17,8 @@ Pembagian tim per 4 Desember 2026:
 
 Fokus pengerjaan di workspace bersama asisten adalah jalur **live streaming**. Dataset, model, modul vision, dan kontrak hasil menjadi komponen integrasi bersama. Batas modul dan dependensinya dijelaskan pada [arsitektur backend](docs/02-arsitektur-backend.md); urutan pekerjaan live ada di [indeks tasks](tasks/README.md). Transport live final serta kebutuhan menyimpan rekaman sesi belum ditetapkan oleh pembagian ini.
 
+Branch backend `feat/live-stream` saat ini menampung [ketentuan umum live](docs/08-live-streaming.md). Detail B04 dan fitur berikutnya dibuat pada branch turunan dari branch tersebut, lalu digabung kembali melalui PR. Setelah jalur live diuji, branch induk diajukan ke `development` untuk integrasi dengan video, kemudian `development` ke `main` setelah validasi.
+
 ## Fitur yang dituju
 
 | Fitur | Tujuan |
@@ -79,13 +81,12 @@ Gunakan environment yang sudah ada jika proyek telah disiapkan. Instal dependenc
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:DEBUG = 'false'
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+.\.venv\Scripts\python.exe -m app.main
 ```
 
 Versi Python backend belum dikunci; kompatibilitas dependency perlu diuji pada environment yang dipilih. Helper unduhan Mendeley memerlukan Python 3.11+ pada Windows. Requirements lama pada folder referensi TrackNet berbeda dari requirements backend.
 
-Konfigurasi dibaca dari environment dan `.env` lokal. `DEBUG` harus bernilai boolean yang valid, bukan `release`. Pastikan bobot model tersedia; saat model lokal tidak ditemukan, library dapat mencoba mengunduh model default. Panduan lebih lengkap: [pengembangan lokal](docs/07-panduan-pengembangan.md).
+Konfigurasi dibaca dari environment dan `.env` lokal, termasuk `HOST` dan `PORT` untuk alamat server. `DEBUG` harus bernilai boolean yang valid, bukan `release`. Pastikan bobot model tersedia; saat model lokal tidak ditemukan, library dapat mencoba mengunduh model default. Panduan lebih lengkap: [pengembangan lokal](docs/07-panduan-pengembangan.md).
 
 Setelah server berjalan:
 

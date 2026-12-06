@@ -67,7 +67,7 @@ Target alurnya: pilih frame representatif → deteksi/sesuaikan titik → tentuk
 
 ## Live saat ini dan target
 
-Saat ini WebSocket membuat metadata sesi, menerima JPEG biner, memprosesnya melalui `live_service` global, lalu membalas telemetry JSON. Pesan `ping` dibalas `pong`; pesan JSON `calibrate` mengubah kalibrasi global. Disconnect menandai sesi tidak aktif.
+WebSocket membuat metadata sesi dan menginisialisasi state vision terpisah, lalu mengirim event `session_started` berisi ID sesi. JPEG biner diproses dengan pipeline, counter, dan lintasan sesi itu; telemetry juga menyertakan ID tersebut. Kalibrasi melalui WebSocket melekat pada koneksi. REST kalibrasi memerlukan session ID yang aktif. Disconnect atau shutdown melepaskan state live.
 
 Target live: setiap sesi memiliki tracker, kalibrasi, timestamp sumber, buffer, dan lifecycle sendiri. Saat pemrosesan tertinggal, kebijakan antrean/drop frame harus mempertahankan arti waktu. Reconnect tidak boleh mencampur lintasan sesi lama dan sesi baru. Penghentian sesi harus melepaskan resource dan, jika disepakati, menyimpan ringkasan.
 

@@ -1,8 +1,8 @@
 import time
 import uuid
 from typing import Dict, Optional, List, Tuple
+from threading import RLock
 from app.schemas.live import SessionInfo
-from app.vision.court import CourtModel
 
 
 class LiveSession:
@@ -14,16 +14,18 @@ class LiveSession:
         self.corners: Optional[List[Tuple[float, float]]] = None
         self.total_frames = 0
         self.total_bounces = 0
+        self.lock = RLock()
 
     def to_info(self) -> SessionInfo:
-        return SessionInfo(
-            session_id=self.session_id,
-            created_at=self.created_at,
-            is_active=self.is_active,
-            calibrated=self.calibrated,
-            total_frames_processed=self.total_frames,
-            total_bounces_detected=self.total_bounces
-        )
+        with self.lock:
+            return SessionInfo(
+                session_id=self.session_id,
+                created_at=self.created_at,
+                is_active=self.is_active,
+                calibrated=self.calibrated,
+                total_frames_processed=self.total_frames,
+                total_bounces_detected=self.total_bounces
+            )
 
 
 class SessionManager:
@@ -31,22 +33,38 @@ class SessionManager:
 
     def __init__(self):
         self.sessions: Dict[str, LiveSession] = {}
+        self._lock = RLock()
 
     def create_session(self, session_id: Optional[str] = None) -> LiveSession:
         sid = session_id or str(uuid.uuid4())
-        session = LiveSession(sid)
-        self.sessions[sid] = session
-        return session
+        with self._lock:
+            if sid in self.sessions:
+                raise ValueError("Session ID already exists")
+            session = LiveSession(sid)
+            self.sessions[sid] = session
+            return session
 
     def get_session(self, session_id: str) -> Optional[LiveSession]:
-        return self.sessions.get(session_id)
+        with self._lock:
+            return self.sessions.get(session_id)
 
     def close_session(self, session_id: str):
-        if session_id in self.sessions:
-            self.sessions[session_id].is_active = False
+        with self._lock:
+            session = self.sessions.pop(session_id, None)
+        if session is not None:
+            with session.lock:
+                session.is_active = False
+
+    def close_all(self):
+        with self._lock:
+            session_ids = list(self.sessions)
+        for session_id in session_ids:
+            self.close_session(session_id)
 
     def list_active_sessions(self) -> List[SessionInfo]:
-        return [s.to_info() for s in self.sessions.values() if s.is_active]
+        with self._lock:
+            sessions = list(self.sessions.values())
+        return [s.to_info() for s in sessions if s.is_active]
 
 
 session_manager = SessionManager()
