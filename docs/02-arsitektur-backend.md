@@ -75,7 +75,7 @@ Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak men
 - Hasil video disimpan di `data/results/<video_id>.json` dan cache proses. Hasil yang hanya ada di memori hilang saat restart; file JSON dapat dibaca ulang jika penulisannya berhasil.
 - Kegagalan penulisan JSON hanya dicetak, sementara respons dapat tetap dianggap berhasil. Belum ada transaksi, indeks daftar hasil, atau kebijakan retensi.
 - Sesi live dan peer connection disimpan dalam memori proses. `close_session` menandai sesi tidak aktif; bukan menghapus seluruh state.
-- `live_service` adalah singleton dengan satu pipeline. Metadata sesi terpisah tidak membuat state inferensi ikut terpisah.
+- `LiveService` adalah singleton pengelola registry, tetapi setiap koneksi memiliki `LiveStreamState` dan `VisionPipeline` sendiri. State aktif dibuang saat disconnect, idle 60 detik, atau shutdown. Model detector saat ini dibuat bersama pipeline sesi; biaya memori dan throughput beberapa pipeline perlu diukur pada V02/V03.
 - Inisialisasi service/pipeline terjadi melalui import modul dan dapat memuat YOLO. Saat bobot lokal tidak ditemukan, library dapat mencoba mengambil model default.
 - Menambah worker server tidak otomatis menyelesaikan masalah: cache, sesi, kalibrasi, dan peer connection tetap terpisah antar proses dan tidak memiliki koordinasi bersama.
 

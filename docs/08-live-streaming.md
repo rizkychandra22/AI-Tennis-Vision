@@ -16,7 +16,7 @@ Output yang diinginkan per frame atau event: identitas sesi, indeks frame, dasar
 2. Terima frame dan waktu capture; validasi, urutkan, atau tolak frame yang tidak sesuai kebijakan antrean.
 3. Kalibrasi kamera untuk sesi terkait; invalidasi atau minta ulang saat kamera bergeser.
 4. Jalankan vision dan kirim telemetry/event yang merujuk ke sesi dan frame asal.
-5. Saat disconnect, timeout, atau shutdown, hentikan pemrosesan serta lepaskan state dan resource. Reconnect harus mempunyai aturan jelas apakah membuat sesi baru atau melanjutkan sesi lama.
+5. Saat disconnect, 60 detik tanpa pesan, atau shutdown, hentikan pemrosesan serta lepaskan state dan resource. Reconnect saat ini membuat sesi baru; melanjutkan identitas sesi lama belum didukung.
 
 Rekaman sesi live ke file, riwayat hasil, autentikasi, dan penggunaan RTSP masih keputusan produk/integrasi; keberadaan mode live tidak otomatis menetapkan ketiganya.
 

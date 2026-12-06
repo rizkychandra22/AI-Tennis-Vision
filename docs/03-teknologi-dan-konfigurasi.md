@@ -54,6 +54,8 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `APP_NAME` | `Tennis Vision API` | Nama aplikasi |
 | `APP_VERSION` | `1.0.0` | Versi metadata aplikasi; bukan penanda kesiapan produksi |
 | `DEBUG` | `True` | Field boolean settings; tidak otomatis mengubah parameter debug FastAPI di kode saat ini |
+| `HOST` | `127.0.0.1` | Alamat bind server saat dijalankan dengan `python -m app.main` |
+| `PORT` | `8080` | Port server saat dijalankan dengan `python -m app.main` |
 | `API_V1_STR` | `/api/v1` | Prefix endpoint fitur |
 | `UPLOAD_DIR` | `data/uploads` | File input |
 | `RESULTS_DIR` | `data/results` | JSON hasil |
