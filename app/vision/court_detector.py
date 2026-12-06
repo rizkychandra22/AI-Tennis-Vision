@@ -223,20 +223,22 @@ def auto_calibrate(video_path: str, detector: CourtDetector, samples: int = 5) -
     jitter_px = rata-rata geser pojok tiap frame dari median. Besar = kamera gerak / deteksi nggak stabil.
     """
     cap = cv2.VideoCapture(video_path)
-    n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    idxs = sorted(set(np.linspace(0, max(n - 1, 0), num=max(1, samples)).astype(int).tolist()))
     corners_all, errs = [], []
-    for idx in idxs:
-        cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
-        ok, frame = cap.read()
-        if not ok:
-            continue
-        res = detector.detect(frame)
-        if res is not None:
-            corners_all.append(res["corners"])
-            if res["reproj_err_px"] is not None:
-                errs.append(res["reproj_err_px"])
-    cap.release()
+    try:
+        n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        idxs = sorted(set(np.linspace(0, max(n - 1, 0), num=max(1, samples)).astype(int).tolist()))
+        for idx in idxs:
+            cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
+            ok, frame = cap.read()
+            if not ok:
+                continue
+            res = detector.detect(frame)
+            if res is not None:
+                corners_all.append(res["corners"])
+                if res["reproj_err_px"] is not None:
+                    errs.append(res["reproj_err_px"])
+    finally:
+        cap.release()
 
     out = {"frames_tried": len(idxs), "frames_ok": len(corners_all), "corners": None,
            "jitter_px": None, "reproj_err_px": float(np.median(errs)) if errs else None}

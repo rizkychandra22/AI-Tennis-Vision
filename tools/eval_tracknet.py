@@ -7,7 +7,12 @@ Dataset TrackNet = klip rally tenis 1280x720 @30fps, tiap frame punya label:
 Download: https://drive.google.com/drive/folders/11r0RUaQHX7I3ANkaYG4jOxXK1OYo01Ut
 
 Script ini NGGAK ngubah kode app. Pipeline-nya sama dengan video_service.py:
-BallDetector -> BallTracker (repo) -> deteksi bounce.
+detector bola -> (opsional BallTracker lama) -> deteksi bounce.
+
+Tracker (--tracker):
+  none       default, sama dengan video_service sekarang: posisi = deteksi asli saja
+  repo       BallTracker lama (extrapolasi kecepatan konstan, nggak berhenti selama bola hilang - B02).
+             Dipakai buat ngulang angka lama / ngebandingin efeknya.
 
 Detector bola (--detectors):
   repo       BallDetector repo apa adanya (YOLO COCO @640 + fallback warna HSV)
@@ -321,7 +326,7 @@ def bounce_eval(pred_frames, rows, tol):
 def run_clip(clip, rows, det, args, frame_writer):
     if hasattr(det, "reset"):
         det.reset()
-    tracker = BallTracker(detector=det)  # tracker baru per klip, sama kayak video_service
+    tracker = BallTracker(detector=det) if args.tracker == "repo" else None
     track, tp, fp, fn, tn, errs = [], 0, 0, 0, 0, []
     n = len(rows) if not args.max_frames else min(len(rows), args.max_frames)
     t0 = time.perf_counter()
@@ -330,7 +335,12 @@ def run_clip(clip, rows, det, args, frame_writer):
         img = cv2.imread(str(clip / r["file"]))
         if img is None:
             print(f"  !! gambar nggak kebaca: {clip / r['file']}")
-        pred = tracker.update(img, i) if img is not None else None
+        if img is None:
+            pred = None
+        elif tracker is not None:
+            pred = tracker.update(img, i)
+        else:
+            pred = det.detect(img)
         track.append(None if pred is None else (pred[0], pred[1]))
         gt_present = r["x"] is not None
         if gt_present and img is not None:  # label di luar frame = bola nggak kelihatan
@@ -385,6 +395,8 @@ def main():
     ap.add_argument("--tracknet-weights", default=settings.TRACKNET_WEIGHTS)
     ap.add_argument("--tracknet-backend", default=settings.TRACKNET_BACKEND,
                     help="torch | openvino | openvino_int8 (default: dari .env / TRACKNET_BACKEND)")
+    ap.add_argument("--tracker", default="none", choices=["none", "repo"],
+                    help="none = sama dengan video_service (default); repo = BallTracker lama (extrapolasi)")
     ap.add_argument("--games", default=None, help="filter folder game, pisah koma (misal game2,game5)")
     ap.add_argument("--split", default=None, choices=["train", "validation", "test"],
                     help="filter pakai datasets/prepared/tracknet_splits.json (branch development)")
@@ -485,11 +497,12 @@ def main():
         return {k: sum(r.get(k, 0) or 0 for r in rs) for k in keys}
 
     bar = "=" * 78
-    print(f"\n{bar}\nTOTAL ({len(clips)} klip, toleransi {args.tol:g} px, bounce +-{args.bounce_tol} frame)\n{bar}")
+    print(f"\n{bar}\nTOTAL ({len(clips)} klip, toleransi {args.tol:g} px, bounce +-{args.bounce_tol} frame, "
+          f"tracker {args.tracker})\n{bar}")
     summary = {
         "clips": [f"{c.parent.name}/{c.name}" for c in clips],
         "frames": sum(r["frames"] for r in det_rows if r["detector"] == det_names[0]),
-        "tol_px": args.tol, "bounce_tol_frames": args.bounce_tol,
+        "tol_px": args.tol, "bounce_tol_frames": args.bounce_tol, "tracker": args.tracker,
         "tracknet_backend": args.tracknet_backend if "tracknet" in det_names else None,
         "ball": {}, "bounce": {},
     }
