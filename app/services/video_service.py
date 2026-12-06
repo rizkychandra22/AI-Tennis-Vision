@@ -5,7 +5,7 @@ import threading
 import time
 import uuid
 from datetime import datetime
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 import cv2
 import numpy as np
@@ -208,6 +208,9 @@ class VideoService:
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         duration = total_frames / fps if fps > 0 else 0.0
 
+        # Waktu per tahap (detik) -> pipeline.timings_s, biar ketahuan bagian mana yang lambat.
+        timings: Dict[str, float] = {}
+        t_stage = time.perf_counter()
         court = CourtModel()
         court_info = None
         if custom_corners and len(custom_corners) == 4:
@@ -222,8 +225,12 @@ class VideoService:
                 warnings.append("Posisi lapangan ditebak (tanpa calibration_corners & deteksi otomatis gagal/mati): "
                                 "court_coord & IN/OUT belum bisa dipercaya")
 
+        timings["court_calibration"] = time.perf_counter() - t_stage
+
+        t_stage = time.perf_counter()
         detector, detector_name, device = self._make_detector(warnings)
         bounce_fn, bounce_name = self._make_bounce(warnings)
+        timings["model_load"] = time.perf_counter() - t_stage
         classifier = InOutClassifier(court)
 
         track: Track = []                                   # per frame: (x, y) | None
@@ -231,6 +238,8 @@ class VideoService:
         tracked: List[Tuple[int, float, float, float]] = []
 
         frame_idx = 0
+        t_loop = time.perf_counter()
+        t_detect = 0.0
         while cap.isOpened():
             ret, frame = cap.read()
             if not ret:
@@ -238,7 +247,9 @@ class VideoService:
             # Posisi bola = hasil deteksi asli saja. BallTracker lama sengaja nggak dipakai: extrapolasinya
             # jalan terus tanpa batas waktu bola hilang (B02) -> titik palsu, bahkan di luar layar.
             # Celah pendek di-interpolasi sendiri oleh CatBoost bounce (spline) di dalam metodenya.
+            t1 = time.perf_counter()
             detect_res = detector.detect(frame)
+            t_detect += time.perf_counter() - t1
             if detect_res is not None:
                 bx, by, conf = detect_res
                 track.append((bx, by))
@@ -253,11 +264,16 @@ class VideoService:
                 el = time.perf_counter() - t_start
                 print(f"[VideoService] {frame_idx}/{total_frames} frame ({frame_idx / el:.1f} fps, {detector_name})")
         n_frames = frame_idx
+        timings["ball_detection"] = t_detect
+        timings["video_decode_other"] = (time.perf_counter() - t_loop) - t_detect
         if progress_cb is not None:
             progress_cb(n_frames, max(total_frames, n_frames))
 
         # ---------------- Bounce ----------------
+        t_stage = time.perf_counter()
         detected_bounces = bounce_fn(track, raw_trajectory)
+        timings["bounce_detection"] = time.perf_counter() - t_stage
+        t_stage = time.perf_counter()
         bounces: List[BounceEvent] = []
         for idx, (b_frame, px, py) in enumerate(sorted(detected_bounces)):
             cx, cy = court.pixel_to_court(px, py)
@@ -303,6 +319,7 @@ class VideoService:
                 confidence=round(conf, 2)
             ))
 
+        timings["postprocess"] = time.perf_counter() - t_stage
         elapsed = time.perf_counter() - t_start
         pipeline = {
             "created_at": datetime.now().astimezone().isoformat(timespec="seconds"),
@@ -319,6 +336,12 @@ class VideoService:
             "gap_fill": "none (trajectory = deteksi asli, frame tanpa deteksi dikosongkan)",
             "processing_seconds": round(elapsed, 1),
             "processing_fps": round(n_frames / elapsed, 2) if elapsed > 0 else None,
+            # processing_seconds / durasi video. Contoh 95.3 = proses 95x lebih lama dari panjang video.
+            # Beda dengan `fps` (frame rate video sumber) & `processing_fps` (kecepatan proses).
+            "processing_to_video_ratio": round(elapsed / duration, 1) if duration > 0 else None,
+            "timings_s": {k: round(v, 2) for k, v in timings.items()},
+            # Resolusi waktu = 1 frame. timestamp bounce +-1 frame, bukan presisi milidetik.
+            "timestamp_resolution_s": round(1.0 / fps, 4),
             "warnings": warnings,
         }
 

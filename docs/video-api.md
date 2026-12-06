@@ -56,6 +56,12 @@ Hasil lengkap. Field yang perlu diperhatikan frontend:
   - `calibration`: `manual_corners` | `auto_court_detector` | `default_perspective` (tebakan, jangan dipercaya)
   - `court`: `corners` (4 pojok singles yang dipakai, bisa buat gambar overlay lapangan di frontend),
     plus `frames_ok`, `frames_tried`, `jitter_px`, `reproj_err_px` kalau hasil deteksi otomatis
+  - `frames_with_ball`: jumlah frame yang bolanya benar-benar terdeteksi (`gap_fill: none` = nggak ada posisi tebakan)
+  - Waktu: `fps` = frame rate **video sumber**; `processing_fps` = kecepatan **proses**;
+    `processing_to_video_ratio` = waktu proses dibagi durasi video (misal 95.3 = 95x lebih lama dari videonya)
+  - `timings_s`: waktu per tahap dalam detik - `court_calibration`, `model_load`, `ball_detection`,
+    `video_decode_other`, `bounce_detection`, `postprocess` (simpan JSON nggak termasuk)
+  - `timestamp_resolution_s`: 1/fps. Timestamp bounce akurat +-1 frame; pakai `frame_idx` buat nyocokin ke video
 
 ## Endpoint lama
 `POST /analyze` tetap ada: upload lalu **menunggu** sampai selesai dan langsung balikin hasil.
