@@ -71,9 +71,9 @@ class VideoUploadTests(unittest.TestCase):
         analysis_service._memory_cache.clear()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def make_video(self, n_frames=30):
+    def make_video(self, n_frames=30, size=(128, 72)):
         path = os.path.join(self.tmp, f"{uuid.uuid4()}.avi")
-        write_video(path, n_frames=n_frames)
+        write_video(path, n_frames=n_frames, size=size)
         return path
 
     def use_detector(self, detector):
@@ -125,7 +125,8 @@ class VideoUploadTests(unittest.TestCase):
         blocker = os.path.join(self.tmp, "bukan_folder")
         open(blocker, "w").close()
         jobs = JobService()
-        with patch.object(settings, "RESULTS_DIR", blocker), self.use_detector(ScriptedDetector([])):
+        with patch.object(settings, "RESULTS_DIR", blocker), self.use_detector(ScriptedDetector([])), \
+                self.assertLogs("app.services.job_service", level="ERROR") as logs:
             status = jobs.submit(self.make_video(10), "x.mp4", None)
             deadline = time.time() + 30
             while time.time() < deadline:
@@ -134,6 +135,7 @@ class VideoUploadTests(unittest.TestCase):
                     break
                 time.sleep(0.05)
         self.assertEqual(status.status, "failed")
+        self.assertIn("gagal", logs.output[0])  # traceback masuk log, bukan dicetak ke layar tes
         self.assertTrue(status.error)
 
     def test_capture_released_when_detector_fails(self):
@@ -149,6 +151,39 @@ class VideoUploadTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.service.process_video(self.make_video(10))
         self.assertTrue(released)
+
+    # Satu pantulan: bola turun lalu naik lagi, titik terendah di layar (y terbesar) pada frame 15.
+    BOUNCE_TRACK = [(200.0 + 6 * i, 300.0 - abs(i - 15) * 8.0) for i in range(31)]
+    MANUAL_CORNERS = [(150.0, 100.0), (490.0, 100.0), (600.0, 340.0), (40.0, 340.0)]
+
+    def test_guessed_calibration_leaves_court_fields_null(self):
+        with self.use_detector(ScriptedDetector(self.BOUNCE_TRACK)):
+            res = self.service.process_video(self.make_video(31, size=(640, 360)))
+        self.assertEqual(res.pipeline["calibration"], "default_perspective")
+        self.assertFalse(res.pipeline["court_reliable"])
+        self.assertGreaterEqual(len(res.bounces), 1)
+        for b in res.bounces:
+            self.assertIsNone(b.is_in)
+            self.assertIsNone(b.court_coord)
+            self.assertIsNone(b.speed_kmh)
+            self.assertIsNone(b.distance_to_line_cm)
+            self.assertIsNotNone(b.pixel_coord)  # posisi piksel tetap ada
+        self.assertIsNone(res.summary.in_count)
+        self.assertIsNone(res.summary.out_count)
+        self.assertIsNone(res.summary.in_percentage)
+        self.assertTrue(all(p.court is None for p in res.trajectory_sample))
+
+    def test_manual_calibration_fills_court_fields(self):
+        with self.use_detector(ScriptedDetector(self.BOUNCE_TRACK)):
+            res = self.service.process_video(self.make_video(31, size=(640, 360)),
+                                             custom_corners=self.MANUAL_CORNERS)
+        self.assertEqual(res.pipeline["calibration"], "manual_corners")
+        self.assertTrue(res.pipeline["court_reliable"])
+        self.assertGreaterEqual(len(res.bounces), 1)
+        self.assertIsNotNone(res.bounces[0].is_in)
+        self.assertIsNotNone(res.bounces[0].court_coord)
+        self.assertIsNotNone(res.summary.in_count)
+        self.assertTrue(all(p.court is not None for p in res.trajectory_sample))
 
     def test_pipeline_records_stage_timings(self):
         with self.use_detector(ScriptedDetector([(20.0, 30.0)] * 15)):

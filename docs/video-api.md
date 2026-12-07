@@ -20,7 +20,7 @@ Form-data:
   urutan kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat. Contoh `[[528,273],[751,273],[926,678],[352,679]]`.
   Kalau dikirim, ini yang dipakai. Kalau nggak, lapangan **dideteksi otomatis** (court detector,
   5 frame tersebar sepanjang video). Kalau deteksi otomatis gagal atau kamera kelihatan bergerak,
-  posisi lapangan ditebak -> `court_coord` & IN/OUT belum bisa dipercaya (ada di `pipeline.warnings`).
+  kalibrasi dianggap **tidak valid** -> koordinat lapangan, IN/OUT, dan kecepatan jadi `null` (lihat di bawah).
 
 Error: `400` format file / corners salah, `413` file terlalu besar.
 
@@ -49,11 +49,15 @@ in_percentage, max_speed_kmh, detector, calibration`.
 ### `GET /result/{video_id}`
 Hasil lengkap. Field yang perlu diperhatikan frontend:
 - `bounces[].speed_kmh` dan `summary.max_speed_kmh / avg_speed_kmh` bisa **`null`** (nggak bisa dihitung).
+- Kalau `pipeline.court_reliable` = `false` (kalibrasi lapangan tidak valid), field ini **`null`**:
+  `bounces[].court_coord`, `bounces[].is_in`, `bounces[].distance_to_line_cm`, `bounces[].speed_kmh`,
+  `trajectory_sample[].court`, `summary.in_count / out_count / in_percentage`, `max/avg_speed_kmh`.
+  Tampilkan "tidak diketahui", **jangan** dianggap OUT / 0. Jumlah bounce & posisi pixel tetap ada.
 - `summary.total_shots` saat ini **`null`** (deteksi pukulan belum ada).
 - `trajectory_sample`: maks 300 titik, diambil merata sepanjang video.
 - `pipeline`: info cara hasil dibuat - `detector`, `bounce_method`, `calibration`, `court`, `speed_method`,
   `processing_seconds`, `original_filename`, `created_at`, dan `warnings` (tampilkan ke user kalau ada).
-  - `calibration`: `manual_corners` | `auto_court_detector` | `default_perspective` (tebakan, jangan dipercaya)
+  - `calibration`: `manual_corners` | `auto_court_detector` | `default_perspective` (tebakan -> `court_reliable: false`)
   - `court`: `corners` (4 pojok singles yang dipakai, bisa buat gambar overlay lapangan di frontend),
     plus `frames_ok`, `frames_tried`, `jitter_px`, `reproj_err_px` kalau hasil deteksi otomatis
   - `frames_with_ball`: jumlah frame yang bolanya benar-benar terdeteksi (`gap_fill: none` = nggak ada posisi tebakan)

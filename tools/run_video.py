@@ -168,7 +168,8 @@ def main():
     if p.get("timings_s"):
         print("per tahap     : " + ", ".join(f"{k} {v:.1f}s" for k, v in p["timings_s"].items()))
     s = res.summary
-    print(f"ringkasan     : {s.total_bounces} bounce, IN {s.in_count} / OUT {s.out_count}, "
+    io_txt = "IN/OUT tidak diketahui" if s.in_count is None else f"IN {s.in_count} / OUT {s.out_count}"
+    print(f"ringkasan     : {s.total_bounces} bounce, {io_txt}, "
           f"max {fmt(s.max_speed_kmh, ' km/j')}, rata2 {fmt(s.avg_speed_kmh, ' km/j')}")
     if res.bounces:
         print(f"\n{'#':>2s} {'frame':>5s} {'detik':>6s} {'pixel (x,y)':>14s} {'court (m)':>16s} {'IN/OUT':>6s} "

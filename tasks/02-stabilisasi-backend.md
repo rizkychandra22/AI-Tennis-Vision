@@ -31,7 +31,7 @@ Kriteria selesai: [BallTracker](../app/vision/ball_tracker.py) tidak meneruskan 
 
 Prioritas: P1. Dependensi: konvensi empat sudut yang sudah ada di `CourtModel`. Perluasan mode diselaraskan dengan M03; penolakan geometri degenerat dapat dikerjakan sekarang.
 
-Status: **sebagian (upload)**. Upload menolak `calibration_corners` yang bukan JSON empat titik dengan HTTP 400. Tanpa titik manual, upload mencoba deteksi court otomatis; bila gagal, `pipeline.calibration` bernilai `default_perspective` dan ada peringatan. Penolakan geometri degenerat dan jalur live belum dikerjakan.
+Status: **sebagian (upload)**. Upload menolak `calibration_corners` yang bukan JSON empat titik dengan HTTP 400. Tanpa titik manual, upload mencoba deteksi court otomatis; bila gagal, `pipeline.calibration` bernilai `default_perspective`, `pipeline.court_reliable` bernilai `false`, dan koordinat lapangan, IN/OUT, serta kecepatan bernilai `null` (diuji oleh `test_guessed_calibration_leaves_court_fields_null`). Penolakan geometri degenerat dan jalur live belum dikerjakan.
 
 - [ ] Tolak titik duplikat, kolinear, nilai nonfinite, serta homografi kosong/singular.
 - [ ] Bedakan kalibrasi manual valid dari perspektif default yang hanya perkiraan.
