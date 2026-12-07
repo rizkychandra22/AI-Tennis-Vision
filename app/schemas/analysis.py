@@ -19,10 +19,12 @@ class BounceEvent(BaseModel):
     frame_idx: int
     timestamp: float
     pixel_coord: Point2D
-    court_coord: Point2D
+    # 3 field di bawah + speed_kmh = null kalau kalibrasi lapangan nggak valid (pipeline.court_reliable = false):
+    # posisi di lapangan nggak diketahui, jadi IN/OUT juga nggak diketahui. null != OUT.
+    court_coord: Optional[Point2D] = None
     speed_kmh: Optional[float] = None  # null = nggak bisa dihitung (bukan 0, bukan angka karangan)
-    is_in: bool
-    distance_to_line_cm: float
+    is_in: Optional[bool] = None
+    distance_to_line_cm: Optional[float] = None
     bounce_index: int
 
 
@@ -36,9 +38,10 @@ class ShotMetric(BaseModel):
 class AnalysisSummary(BaseModel):
     total_shots: Optional[int] = None  # null = belum dihitung (deteksi pukulan belum ada)
     total_bounces: int
-    in_count: int
-    out_count: int
-    in_percentage: float
+    # null = IN/OUT nggak diketahui (kalibrasi lapangan nggak valid)
+    in_count: Optional[int] = None
+    out_count: Optional[int] = None
+    in_percentage: Optional[float] = None
     max_speed_kmh: Optional[float] = None
     avg_speed_kmh: Optional[float] = None
 
@@ -81,9 +84,9 @@ class AnalysisListItem(BaseModel):
     created_at: Optional[str] = None
     duration_seconds: float
     total_bounces: int
-    in_count: int
-    out_count: int
-    in_percentage: float
+    in_count: Optional[int] = None
+    out_count: Optional[int] = None
+    in_percentage: Optional[float] = None
     max_speed_kmh: Optional[float] = None
     detector: Optional[str] = None
     calibration: Optional[str] = None

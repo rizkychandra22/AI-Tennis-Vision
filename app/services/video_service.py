@@ -222,8 +222,10 @@ class VideoService:
             if calibration is None:
                 court.set_default_perspective(width, height)
                 calibration = "default_perspective"
-                warnings.append("Posisi lapangan ditebak (tanpa calibration_corners & deteksi otomatis gagal/mati): "
-                                "court_coord & IN/OUT belum bisa dipercaya")
+                warnings.append("Kalibrasi lapangan tidak valid (tanpa calibration_corners & deteksi otomatis "
+                                "gagal/mati): koordinat lapangan, IN/OUT, dan kecepatan dikosongkan (null)")
+        # Perspektif tebakan BUKAN kalibrasi -> semua yang butuh posisi di lapangan = tidak diketahui.
+        court_reliable = calibration != "default_perspective"
 
         timings["court_calibration"] = time.perf_counter() - t_stage
 
@@ -276,26 +278,32 @@ class VideoService:
         t_stage = time.perf_counter()
         bounces: List[BounceEvent] = []
         for idx, (b_frame, px, py) in enumerate(sorted(detected_bounces)):
-            cx, cy = court.pixel_to_court(px, py)
-            is_in, dist_cm = classifier.classify((cx, cy))
+            court_coord = is_in = dist_cm = speed = None
+            if court_reliable:
+                cx, cy = court.pixel_to_court(px, py)
+                is_in, dist_cm = classifier.classify((cx, cy))
+                court_coord = Point2D(x=round(cx, 2), y=round(cy, 2))
+                speed = self._speed_kmh(court, track, b_frame, px, py, fps)
             bounces.append(
                 BounceEvent(
                     bounce_index=idx + 1,
                     frame_idx=b_frame,
                     timestamp=round(b_frame / fps, 3),
                     pixel_coord=Point2D(x=round(px, 1), y=round(py, 1)),
-                    court_coord=Point2D(x=round(cx, 2), y=round(cy, 2)),
-                    speed_kmh=self._speed_kmh(court, track, b_frame, px, py, fps),
+                    court_coord=court_coord,
+                    speed_kmh=speed,
                     is_in=is_in,
                     distance_to_line_cm=dist_cm
                 )
             )
 
         # ---------------- Summary ----------------
-        in_count = sum(1 for b in bounces if b.is_in)
-        out_count = sum(1 for b in bounces if not b.is_in)
         total_bounces = len(bounces)
-        in_pct = round((in_count / total_bounces * 100.0), 1) if total_bounces > 0 else 0.0
+        in_count = out_count = in_pct = None
+        if court_reliable:
+            in_count = sum(1 for b in bounces if b.is_in)
+            out_count = sum(1 for b in bounces if b.is_in is False)
+            in_pct = round((in_count / total_bounces * 100.0), 1) if total_bounces > 0 else 0.0
         speeds = [b.speed_kmh for b in bounces if b.speed_kmh is not None]
         summary = AnalysisSummary(
             total_shots=None,  # belum ada deteksi pukulan; jangan disamain dengan jumlah bounce
@@ -310,12 +318,15 @@ class VideoService:
         # ---------------- Trajectory (merata sepanjang video) ----------------
         trajectory_points = []
         for f_idx, bx, by, conf in self._sample_evenly(tracked, settings.VIDEO_TRAJECTORY_SAMPLE_MAX):
-            cx, cy = court.pixel_to_court(bx, by)
+            court_pt = None
+            if court_reliable:
+                cx, cy = court.pixel_to_court(bx, by)
+                court_pt = Point2D(x=round(cx, 2), y=round(cy, 2))
             trajectory_points.append(TrajectoryPoint(
                 frame_idx=f_idx,
                 timestamp=round(f_idx / fps, 3),
                 pixel=Point2D(x=round(bx, 1), y=round(by, 1)),
-                court=Point2D(x=round(cx, 2), y=round(cy, 2)),
+                court=court_pt,
                 confidence=round(conf, 2)
             ))
 
@@ -328,6 +339,7 @@ class VideoService:
             "tracknet_backend": getattr(detector, "backend", None),
             "bounce_method": bounce_name,
             "calibration": calibration,
+            "court_reliable": court_reliable,  # false -> court_coord, IN/OUT, speed = null
             "court": court_info,
             "speed_method": "instant_pre_bounce (sementara, bisa meleset karena bola melayang)",
             "device": device,

@@ -67,7 +67,7 @@ Semantik yang perlu diperhatikan:
 - Timestamp upload dinyatakan dalam detik relatif video dengan resolusi satu frame (`pipeline.timestamp_resolution_s`); gunakan `frame_idx` untuk mencocokkan ke video. Koordinat piksel dan court tidak mempunyai satuan yang sama; court memakai meter.
 - `trajectory_sample` hanya berisi frame yang bolanya terdeteksi, diambil merata sepanjang video hingga `VIDEO_TRAJECTORY_SAMPLE_MAX` titik (default 300). Frame tanpa deteksi tidak diisi tebakan.
 - `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` dapat `null` bila tidak dapat dihitung; `total_shots` saat ini `null` karena deteksi pukulan belum ada.
-- Bila `pipeline.calibration` bernilai `default_perspective`, koordinat court, IN/OUT, dan kecepatan tidak dapat dipercaya walaupun field-nya berisi nilai.
+- Bila kalibrasi lapangan tidak valid (`pipeline.calibration` = `default_perspective`, `pipeline.court_reliable` = `false`), `bounces[].court_coord`, `is_in`, `distance_to_line_cm`, `speed_kmh`, `trajectory_sample[].court`, serta `summary.in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, dan `avg_speed_kmh` bernilai `null`. Client menampilkannya sebagai "tidak diketahui", bukan OUT atau 0. Jumlah pantulan dan posisi piksel tetap tersedia.
 - `pipeline` mencatat detector, backend, metode bounce, kalibrasi, peringatan, dan waktu proses per tahap (`timings_s`). `fps` adalah frame rate video sumber; kecepatan proses ada di `pipeline.processing_fps`.
 - `total_shots` saat ini disamakan dengan `total_bounces`. Jangan menafsirkannya sebagai hitungan pukulan yang sudah dideteksi terpisah.
 - Kecepatan ringkasan berasal dari daftar event bounce, bukan maksimum/rata-rata seluruh frame.
