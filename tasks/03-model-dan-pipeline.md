@@ -48,11 +48,13 @@ Kriteria selesai: court dideteksi dari gambar pada skenario uji, kalibrasi dapat
 
 Prioritas: P1. Dependensi: B01, B05, M03; referensi pengukuran D05.
 
-- [ ] Putuskan besaran yang dilaporkan: kecepatan proyeksi bidang, kecepatan saat kontak, atau estimasi ruang dengan model tambahan.
-- [ ] Dokumentasikan asumsi geometri, waktu, smoothing, dan batas validitas.
-- [ ] Hitung kecepatan dari data yang memenuhi syarat; tandai data tidak cukup tanpa mengganti angka.
-- [ ] Bandingkan dengan referensi terukur dan laporkan MAE/bias serta kondisi kegagalan.
-- [ ] Definisikan apakah statistik dihitung atas frame, pukulan, atau event bounce.
+Status: **sebagian (upload)**. Jalur upload melaporkan kecepatan rata-rata dari kaki pemain yang memukul ke titik pantulan di bidang lapangan (`speed_method: avg_hit_to_bounce`). Pada split uji TrackNet, pipeline memberi kecepatan pada 70,3% pantulan yang memiliki kecepatan ORACLE, dengan median selisih 1,9%. Belum ada referensi terukur; lihat [laporan 04](report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md). Jalur live belum berubah.
+
+- [x] Putuskan besaran yang dilaporkan: kecepatan proyeksi bidang, kecepatan saat kontak, atau estimasi ruang dengan model tambahan. Upload: kecepatan rata-rata bidang dari pukulan ke pantulan (keputusan diserahkan ke jalur upload oleh pemilik frontend/live).
+- [x] Dokumentasikan asumsi geometri, waktu, smoothing, dan batas validitas. [Laporan 04](report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md) dan [video-api](../docs/video-api.md).
+- [x] Hitung kecepatan dari data yang memenuhi syarat; tandai data tidak cukup tanpa mengganti angka. Upload: empat syarat; gagal → `null` dengan alasan di `pipeline.speed`.
+- [ ] Bandingkan dengan referensi terukur dan laporkan MAE/bias serta kondisi kegagalan. Baru dibandingkan dengan ORACLE dari label; referensi terukur menunggu D05.
+- [x] Definisikan apakah statistik dihitung atas frame, pukulan, atau event bounce. Per event pantulan; ringkasan dari pantulan yang memiliki kecepatan.
 
 Kriteria selesai: label km/jam sesuai besaran yang benar-benar diestimasi, mempunyai evaluasi terhadap referensi, dan memenuhi ambang yang disepakati pada V01.
 
@@ -60,7 +62,7 @@ Kriteria selesai: label km/jam sesuai besaran yang benar-benar diestimasi, mempu
 
 Prioritas: P1. Dependensi: M03, M06, keputusan area bermain pada V01.
 
-- [ ] Definisikan area aktif tunggal/ganda dan, bila termasuk lingkup, servis/rally.
+- [ ] Definisikan area aktif tunggal/ganda dan, bila termasuk lingkup, servis/rally. Upload sudah menerima `game_mode` (singles/doubles, default singles) dan diuji oleh `test_game_mode_changes_alley_bounce_decision`; keputusan mode untuk produk, servis/rally, dan jalur live belum.
 - [ ] Tetapkan konvensi garis, titik/jejak kontak, jarak bertanda, dan ketidakpastian.
 - [ ] Gunakan koordinat kontak yang valid untuk keputusan; sediakan hasil tidak dapat diputuskan jika kualitas tidak cukup.
 - [ ] Uji kasus di dalam, di luar, dekat/sentuh garis, sudut, dan kalibrasi tidak valid.

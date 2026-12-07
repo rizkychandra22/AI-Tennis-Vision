@@ -74,8 +74,13 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `TRACKNET_INT8_MODEL` / `OPENVINO_PRECISION` | `models/tracknet_ov_int8.xml` / `f32` | Model INT8 dan presisi OpenVINO |
 | `VIDEO_TRAJECTORY_SAMPLE_MAX` | `300` | Maksimum titik `trajectory_sample` |
 | `VIDEO_SPEED_MIN_KMH` / `VIDEO_SPEED_MAX_KMH` | `5.0` / `260.0` | Kecepatan upload di luar rentang ini menjadi `null` |
+| `VIDEO_SPEED_METHOD` | `avg_hit_to_bounce` | `avg_hit_to_bounce` (rata-rata dari kaki pemukul ke pantulan) atau `instant_pre_bounce` (metode lama) |
+| `VIDEO_HIT_MODEL` / `VIDEO_HIT_THRESHOLD` | `models/ctb_hit_split_train.cbm` / `0.15` | Model CatBoost pukulan; bila file tidak ada, upload memakai metode lama dengan peringatan |
+| `VIDEO_HIT_MIN_FLIGHT_S` / `VIDEO_HIT_MAX_FLIGHT_S` | `0.25` / `2.5` | Waktu terbang pukulan ke pantulan yang diterima |
+| `VIDEO_PERSON_CONF` / `VIDEO_PERSON_IMGSZ` | `0.3` / `640` | Deteksi orang (YOLO COCO) pada frame pukulan; 1280 tidak menambah cakupan di split uji |
 | `VIDEO_COURT_AUTO` | `True` | Deteksi court otomatis bila `calibration_corners` tidak dikirim |
 | `VIDEO_COURT_SAMPLES` / `VIDEO_COURT_MAX_JITTER_PX` / `VIDEO_COURT_REFINE` | `5` / `15.0` / `True` | Jumlah frame sampel, batas pergeseran pojok antar frame, dan refine garis |
+| `VIDEO_GAME_MODE` | `singles` | Garis samping IN/OUT upload bila field `game_mode` tidak dikirim: `singles` atau `doubles` |
 | `MAX_UPLOAD_MB` | `500` | Upload lebih besar ditolak dengan 413 |
 | `KEEP_UPLOADS` | `False` | `False` = file upload dihapus setelah job selesai/gagal |
 | `VIDEO_JOB_WORKERS` | `1` | Jumlah video yang diproses bersamaan |

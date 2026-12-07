@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     VIDEO_TRAJECTORY_SAMPLE_MAX: int = 300  # jumlah maksimum titik trajectory_sample (diambil merata)
     VIDEO_SPEED_MIN_KMH: float = 5.0        # di luar rentang ini speed dianggap nggak valid -> null
     VIDEO_SPEED_MAX_KMH: float = 260.0
+    # Cara hitung speed upload: "avg_hit_to_bounce" (rata-rata dari pukulan sampai mantul, titik awal = kaki
+    # pemain yang mukul) atau "instant_pre_bounce" (cara lama, 1-3 frame sebelum mantul, berisik).
+    VIDEO_SPEED_METHOD: str = "avg_hit_to_bounce"
+    VIDEO_HIT_MODEL: str = "models/ctb_hit_split_train.cbm"  # dibuat tools/train_bounce_catboost.py --event hit
+    VIDEO_HIT_THRESHOLD: float = 0.15       # dipilih di game4 (validation), lihat tasks/report/04
+    VIDEO_HIT_MIN_FLIGHT_S: float = 0.25    # waktu terbang pukulan -> mantul yang dianggap masuk akal
+    VIDEO_HIT_MAX_FLIGHT_S: float = 2.5
+    VIDEO_PERSON_CONF: float = 0.3          # confidence minimum deteksi orang (YOLO COCO kelas 0)
+    VIDEO_PERSON_IMGSZ: int = 640           # 1280 = pemain jauh lebih kedeteksi, tapi lebih lambat
 
     # Kalibrasi lapangan otomatis (mode video). Dipakai kalau calibration_corners nggak dikirim.
     VIDEO_COURT_AUTO: bool = True
@@ -44,6 +53,9 @@ class Settings(BaseSettings):
     VIDEO_COURT_SAMPLES: int = 5             # jumlah frame (tersebar sepanjang video) yang dideteksi
     VIDEO_COURT_MAX_JITTER_PX: float = 15.0  # pojok geser lebih dari ini antar frame -> dianggap gagal (kamera gerak?)
     VIDEO_COURT_REFINE: bool = True
+    # Garis samping IN/OUT jalur upload: singles (8,23 m) atau doubles (10,97 m). Bisa diganti per upload
+    # lewat field form `game_mode`. Servis (harus masuk kotak servis) belum dibedakan di kedua mode.
+    VIDEO_GAME_MODE: str = "singles"
 
     # Upload & job background (mode video)
     MAX_UPLOAD_MB: int = 500                # upload lebih besar ditolak (413)

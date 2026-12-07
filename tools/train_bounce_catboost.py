@@ -11,6 +11,10 @@ Yang SAMA dengan training asli (bounce_train.py): fitur (lag 1..2 maju/mundur: s
   - seed tetap (--seed) biar bisa diulang
 Model pretrained NGGAK ditimpa. Model baru default ke models/ctb_bounce_split_train.cbm.
 
+--event hit: cara yang sama (fitur, grid, split), tapi targetnya momen PUKULAN (status 1), buat
+kecepatan rata-rata pukulan -> mantul. Model ke models/ctb_hit_split_train.cbm, laporan ke
+eval_output/catboost_hit.json. Nggak ada model pretrained pembanding buat pukulan.
+
 Penilaian pakai CatBoostBounceDetector dari app (smoothing + threshold 0.45, sama persis dengan
 jalur upload) dan metrik event yang sama dengan eval_tracknet.py (+-2 frame):
   ORACLE   : posisi bola dari label
@@ -26,7 +30,7 @@ Contoh:
     python tools/train_bounce_catboost.py "C:\\Downloads\\Dataset" "C:\\Downloads\\game1"   (game kepisah di 2 folder)
     python tools/train_bounce_catboost.py "C:\\path\\Dataset.zip" --tune-threshold
 
---tune-threshold: threshold model baru dipilih dari F1 terbaik di game VALIDATION (posisi label), lalu
+--tune-threshold: threshold model baru (0,05-0,70) dipilih dari F1 terbaik di game VALIDATION (posisi label), lalu
 dipakai apa adanya di game test. Game test nggak ikut milih apa-apa, jadi angkanya tetap jujur.
 
 Butuh: pip install catboost (sudah ada di requirements). Tanpa GPU, beberapa menit di CPU.
@@ -50,10 +54,14 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 from app.vision.bounce_catboost import DEFAULT_COLS, NUM_LAGS, CatBoostBounceDetector, load_catboost  # noqa: E402
-from eval_tracknet import bounce_eval, prf  # noqa: E402  (metrik sama persis dengan eval)
+from eval_tracknet import match_events, prf  # noqa: E402  (pencocokan sama persis dengan eval)
 
 SPLITS_FILE = ROOT / "datasets" / "prepared" / "tracknet_splits.json"
 LABEL_RE = re.compile(r"(game\d+)[/\\](clip\d+)[/\\]label\.csv$", re.IGNORECASE)
+# event -> (status target, status "lawan" buat ngitung salah-deteksi, nama, nama lawan)
+EVENTS = {"bounce": (2, 1, "bounce", "pukulan"), "hit": (1, 2, "pukulan", "bounce")}
+TARGET_STATUS, OTHER_STATUS = 2, 1  # diset di main() sesuai --event
+
 GRID = {  # sama dengan bounce_train.py
     "iterations": [150, 200, 250],
     "learning_rate": [0.03, 0.1],
@@ -161,7 +169,7 @@ def clip_features(rows):
             f[f"x_div_{k}"] = abs(xd / (xdi + eps))
             f[f"y_div_{k}"] = yd / (ydi + eps)
         feats.append([f[c] for c in DEFAULT_COLS])
-        target.append(1 if rows[i]["status"] == 2 else 0)
+        target.append(1 if rows[i]["status"] == TARGET_STATUS else 0)
     return feats, target
 
 
@@ -196,13 +204,18 @@ def evaluate(detector, clips, labels, tracks=None, tol=2):
             if track is None or len(track) != len(rows):
                 continue  # klip ini nggak ada / panjangnya beda di CSV TrackNet
         frames = [b[0] for b in detector.detect(track)]
-        r = bounce_eval(frames, rows, tol)
-        for key in ("b_tp", "b_fp", "b_fn", "b_fp_on_hit", "b_gt"):
-            tot[key] += r[key]
+        gt = [i for i, row in enumerate(rows) if row["status"] == TARGET_STATUS]
+        others = [i for i, row in enumerate(rows) if row["status"] == OTHER_STATUS]
+        tp, fp_list, fn_list = match_events(frames, gt, tol)
+        tot["tp"] += tp
+        tot["fp"] += len(fp_list)
+        tot["fn"] += len(fn_list)
+        tot["fp_on_other"] += sum(1 for f in fp_list if any(abs(f - o) <= tol for o in others))
+        tot["gt"] += len(gt)
         used += 1
-    p, rc, f1 = prf(tot["b_tp"], tot["b_fp"], tot["b_fn"])
-    return dict(clips=used, tp=tot["b_tp"], fp=tot["b_fp"], fn=tot["b_fn"], fp_on_hit=tot["b_fp_on_hit"],
-                gt=tot["b_gt"], precision=round(p, 4), recall=round(rc, 4), f1=round(f1, 4))
+    p, rc, f1 = prf(tot["tp"], tot["fp"], tot["fn"])
+    return dict(clips=used, tp=tot["tp"], fp=tot["fp"], fn=tot["fn"], fp_on_other=tot["fp_on_other"],
+                gt=tot["gt"], precision=round(p, 4), recall=round(rc, 4), f1=round(f1, 4))
 
 
 def sha256(path):
@@ -217,8 +230,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("source", nargs="+",
                     help="Dataset.zip atau folder berisi gameX/ClipY/Label.csv (boleh lebih dari satu)")
-    ap.add_argument("--out", default=str(ROOT / "models" / "ctb_bounce_split_train.cbm"),
-                    help="path model baru (default models/ctb_bounce_split_train.cbm)")
+    ap.add_argument("--event", default="bounce", choices=list(EVENTS),
+                    help="bounce (default) atau hit (momen pukulan)")
+    ap.add_argument("--out", default=None,
+                    help="path model baru (default models/ctb_<event>_split_train.cbm)")
     ap.add_argument("--pretrained", default=str(ROOT / "models" / "ctb_regr_bounce.cbm"),
                     help="model pembanding (pretrained)")
     ap.add_argument("--tracknet-frames", default=str(ROOT / "eval_output" / "frames_tracknet.csv"),
@@ -227,8 +242,17 @@ def main():
     ap.add_argument("--threshold", type=float, default=0.45, help="threshold skor (sama dengan app)")
     ap.add_argument("--tune-threshold", action="store_true",
                     help="pilih threshold model baru dari F1 terbaik di split validation (posisi label)")
-    ap.add_argument("--report", default=str(ROOT / "eval_output" / "catboost_retrain.json"))
+    ap.add_argument("--report", default=None,
+                    help="default eval_output/catboost_retrain.json (bounce) / catboost_hit.json (hit)")
     args = ap.parse_args()
+
+    global TARGET_STATUS, OTHER_STATUS
+    TARGET_STATUS, OTHER_STATUS, ev_name, other_name = EVENTS[args.event]
+    if args.out is None:
+        args.out = str(ROOT / "models" / f"ctb_{args.event}_split_train.cbm")
+    if args.report is None:
+        args.report = str(ROOT / "eval_output" / ("catboost_retrain.json" if args.event == "bounce"
+                                                  else "catboost_hit.json"))
 
     try:
         import catboost as ctb
@@ -259,7 +283,9 @@ def main():
         y += t
     X = np.array(X, dtype=np.float64)
     y = np.array(y, dtype=np.float64)
-    print(f"Training: {len(X)} baris fitur dari {len(by_split['train'])} klip, {int(y.sum())} bounce. "
+    if y.sum() == 0:
+        sys.exit(f"Nggak ada contoh {ev_name} (status {TARGET_STATUS}) yang punya posisi lengkap di data training.")
+    print(f"Training [{args.event}]: {len(X)} baris fitur dari {len(by_split['train'])} klip, {int(y.sum())} {ev_name}. "
           f"Grid {np.prod([len(v) for v in GRID.values()])} kombinasi...")
     t0 = time.time()
     model = ctb.CatBoostRegressor(loss_function="RMSE", random_seed=args.seed, verbose=False,
@@ -288,7 +314,7 @@ def main():
         if not val_clips:
             sys.exit("--tune-threshold butuh game split validation (game4) di sumber data")
         load_catboost.cache_clear()
-        for t in [round(0.20 + 0.05 * i, 2) for i in range(11)]:  # 0.20 .. 0.70
+        for t in [round(0.05 + 0.05 * i, 2) for i in range(14)]:  # 0.05 .. 0.70
             r = evaluate(CatBoostBounceDetector(str(out), threshold=t), val_clips, labels)
             sweep.append(dict(threshold=t, **r))
         # F1 tertinggi; kalau seri pilih yang paling dekat 0.45 (default app)
@@ -300,7 +326,9 @@ def main():
             print(f"  {r['threshold']:5.2f} {r['precision'] * 100:6.1f}% {r['recall'] * 100:6.1f}% {r['f1'] * 100:6.1f}% "
                   f"{str(r['tp']) + '/' + str(r['gt']):>11s} {r['fp']:6d}{mark}")
 
-    models = {"pretrained": (Path(args.pretrained), args.threshold), "split_train": (out, args.threshold)}
+    models = {"split_train": (out, args.threshold)}
+    if args.event == "bounce":  # model pretrained cuma ada buat bounce
+        models = {"pretrained": (Path(args.pretrained), args.threshold), **models}
     if tuned is not None and tuned != args.threshold:
         models[f"split_train@{tuned:.2f}"] = (out, tuned)
     results = []
@@ -322,15 +350,17 @@ def main():
                     results.append(dict(model=mname, threshold=thr, split=split, source="TrackNet", **r))
 
     bar = "=" * 92
-    print(f"\n{bar}\nBOUNCE (+-2 frame) - pretrained vs dilatih ulang di game train\n{bar}")
+    print(f"\n{bar}\n{ev_name.upper()} (+-2 frame) - model dilatih ulang di game train\n{bar}")
     print(f"{'model':17s} {'split':11s} {'sumber':9s} {'klip':>4s} {'P':>7s} {'R':>7s} {'F1':>7s} "
-          f"{'benar/asli':>11s} {'salah':>6s} {'@pukulan':>9s}")
+          f"{'benar/asli':>11s} {'salah':>6s} {'@' + other_name:>9s}")
     for r in results:
         print(f"{r['model']:17s} {r['split']:11s} {r['source']:9s} {r['clips']:4d} {r['precision'] * 100:6.1f}% "
               f"{r['recall'] * 100:6.1f}% {r['f1'] * 100:6.1f}% {str(r['tp']) + '/' + str(r['gt']):>11s} "
-              f"{r['fp']:6d} {r['fp_on_hit']:9d}")
+              f"{r['fp']:6d} {r['fp_on_other']:9d}")
     print("\nCara baca:")
-    print("  - pretrained  : model yastrebksv, ikut dilatih pakai game validation & test -> angkanya bocor")
+    if args.event == "bounce":
+        print("  - pretrained  : model yastrebksv, ikut dilatih pakai game validation & test -> angkanya bocor")
+    print(f"  - @{other_name:8s}: {ev_name} palsu yang ternyata momen {other_name}")
     print("  - split_train : model baru, cuma lihat game train -> ini angka yang jujur buat game4/game2/game5")
     if tuned is not None and tuned != args.threshold:
         print(f"  - split_train@{tuned:.2f}: threshold dipilih di validation; angka validation-nya jadi optimistis,"
@@ -342,7 +372,7 @@ def main():
     report = dict(
         created_at=time.strftime("%Y-%m-%d %H:%M:%S"),
         source=[str(s) for s in args.source], splits_file=str(SPLITS_FILE.relative_to(ROOT)),
-        games=games, train_rows=int(len(X)), train_bounces=int(y.sum()), seed=args.seed,
+        event=args.event, games=games, train_rows=int(len(X)), train_events=int(y.sum()), seed=args.seed,
         grid=GRID, best_params=search["params"], train_seconds=round(train_s, 1),
         threshold=args.threshold, tuned_threshold=tuned, threshold_sweep_validation=sweep, model_path=str(out), model_sha256=sha256(out),
         pretrained_sha256=sha256(args.pretrained) if Path(args.pretrained).exists() else None,
