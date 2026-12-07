@@ -6,10 +6,12 @@
 
 Prioritas: P1. Dependensi: D04, D06.
 
+Status: **sebagian**. Bobot pretrained TrackNet, CatBoost, dan court dijalankan dari kode backend (`app/vision/tracknet_detector.py`, `bounce_catboost.py`, `court_detector.py`) tanpa kode eksperimen lama. Baseline tercatat pada [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md). Versi dependency dan lockfile belum dicatat.
+
 - [ ] Tetapkan environment eksperimen yang kompatibel dengan kode referensi dan backend tujuan.
-- [ ] Catat asal/checksum bobot, arsitektur, input/output shape, normalisasi, dan versi dependency.
-- [ ] Jalankan smoke test bobot YOLO, TrackNet, dan bounce yang dipilih pada input yang diketahui.
-- [ ] Rekam baseline akurasi dan biaya inferensi sebelum fine-tuning.
+- [ ] Catat asal/checksum bobot, arsitektur, input/output shape, normalisasi, dan versi dependency. Asal dan SHA-256 sudah ada di laporan 02; versi dependency belum.
+- [x] Jalankan smoke test bobot YOLO, TrackNet, dan bounce yang dipilih pada input yang diketahui. Bukti: `tools/eval_tracknet.py` dan `tools/check_video_service.py` pada klip TrackNet berlabel.
+- [x] Rekam baseline akurasi dan biaya inferensi sebelum fine-tuning. Bukti: [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md) dan `tools/bench_tracknet.py`; angka akurasi bocor (lihat M02).
 - [ ] Putuskan cara memisahkan bobot asli dan hasil eksperimen tanpa merusak konfigurasi runtime.
 
 Kriteria selesai: eksperimen bisa diulang dari manifest/config dan menghasilkan laporan baseline. Kegagalan memuat model dinyatakan jelas, bukan diam-diam dianggap keberhasilan fallback.
@@ -18,11 +20,13 @@ Kriteria selesai: eksperimen bisa diulang dari manifest/config dan menghasilkan 
 
 Prioritas: P1. Dependensi: M01, B02, D04.
 
-- [ ] Evaluasi YOLO umum terhadap TrackNet pada split yang sama dan kondisi bola kecil/blur/occlusion.
+Status: **sebagian**. TrackNet dipilih untuk jalur upload (`VIDEO_DETECTOR=tracknet`). Pada split uji game2/game5: TrackNet F1 97,8% (precision 98,6%, recall 97,1%) vs detector repo F1 7,9%. Kriteria "data yang tidak dipakai tuning" **belum terpenuhi**: bobot pretrained dilatih dengan pengacakan frame dari semua game, termasuk game2/game5 ([laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md)).
+
+- [x] Evaluasi YOLO umum terhadap TrackNet pada split yang sama dan kondisi bola kecil/blur/occlusion. Kondisi diwakili label visibilitas TrackNet (jelas/sulit/tertutup).
 - [ ] Sesuaikan class mapping dengan bobot yang dipilih, bukan selalu kelas COCO 32.
-- [ ] Integrasikan inferensi temporal TrackNet bila hasil eksperimen mendukung pemilihannya.
-- [ ] Bedakan titik terdeteksi, terprediksi, dan hilang pada data lintasan.
-- [ ] Rekam error lokalisasi, precision/recall, kontinuitas lintasan, dan waktu inferensi.
+- [x] Integrasikan inferensi temporal TrackNet bila hasil eksperimen mendukung pemilihannya. Lingkup: jalur upload; live masih YOLO.
+- [ ] Bedakan titik terdeteksi, terprediksi, dan hilang pada data lintasan. Upload hanya menyimpan titik terdeteksi; frame hilang tidak punya penanda eksplisit.
+- [x] Rekam error lokalisasi, precision/recall, kontinuitas lintasan, dan waktu inferensi. Bukti: laporan 02 (median error 1,4 px, celah deteksi di tengah klip paling panjang 3 frame, biaya per backend).
 
 Kriteria selesai: model terpilih terhubung ke pipeline dan dievaluasi pada data yang tidak dipakai tuning. Fallback HSV tetap diberi identitas/kualitas tersendiri jika dipertahankan. Roboflow yang ditunda bukan alasan untuk mengklaim fine-tuning sudah dilakukan.
 
@@ -30,9 +34,11 @@ Kriteria selesai: model terpilih terhubung ke pipeline dan dievaluasi pada data 
 
 Prioritas: P1. Dependensi: D04, M01, B03.
 
-- [ ] Pastikan pemetaan urutan 14 keypoint dataset ke titik referensi lapangan.
-- [ ] Siapkan/evaluasi model court; tentukan mekanisme koreksi manual saat deteksi kurang baik.
-- [ ] Hubungkan deteksi ke homografi yang tervalidasi dan catat error pemetaan.
+Status: **sebagian (upload)**. Deteksi court otomatis memakai bobot TennisCourtDetector pretrained pada 5 frame tersebar (`VIDEO_COURT_SAMPLES`). Hasil diterima bila jitter pojok antar frame ≤ `VIDEO_COURT_MAX_JITTER_PX`. Uji game1/Clip1: 14/14 titik, jitter 0,7 px, error konsistensi 1,1–1,9 px ([tools/README](../tools/README.md)). Evaluasi pada split court proyek dan skenario sulit belum dilaporkan.
+
+- [x] Pastikan pemetaan urutan 14 keypoint dataset ke titik referensi lapangan. Bukti: `REFER_KPS` dan `SINGLES_IDX` pada [court_detector.py](../app/vision/court_detector.py), hasil identik dengan pipeline asli TennisCourtDetector.
+- [ ] Siapkan/evaluasi model court; tentukan mekanisme koreksi manual saat deteksi kurang baik. Model tersedia dan `calibration_corners` manual didahulukan; evaluasi split court belum.
+- [x] Hubungkan deteksi ke homografi yang tervalidasi dan catat error pemetaan. `pipeline.court` mencatat `frames_ok`, `frames_tried`, `jitter_px`, dan `reproj_err_px`.
 - [ ] Catat ukuran frame, mode lapangan, kualitas, dan identitas/versi kalibrasi.
 - [ ] Uji perubahan resolusi, kamera bergeser, dan garis yang tertutup.
 
@@ -67,7 +73,7 @@ Kriteria selesai: keputusan dapat dijelaskan dari area, koordinat kontak, dan ka
 Prioritas: P1. Dependensi: M02, D04, ground truth D05 untuk validasi deployment.
 
 - [ ] Tetapkan ground truth frame/waktu bounce dan posisi kontak yang dapat diperiksa ulang.
-- [ ] Evaluasi heuristik y, model bounce yang tersedia, atau pendekatan temporal lain pada data yang sama.
+- [x] Evaluasi heuristik y, model bounce yang tersedia, atau pendekatan temporal lain pada data yang sama. Bukti: [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md). Dengan posisi label sempurna, heuristik y F1 45,1% (52 kandidat adalah momen pukulan), CatBoost F1 96,1%. CatBoost dipakai jalur upload; angkanya bocor seperti M02.
 - [ ] Bedakan pantulan, pukulan raket, perubahan kamera, dan deteksi salah.
 - [ ] Ukur error waktu dan posisi kontak; catat delay konfirmasi pada mode live.
 - [ ] Hubungkan event kontak beserta kualitasnya ke M04/M05 dan schema hasil.

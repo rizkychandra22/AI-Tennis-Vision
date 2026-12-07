@@ -36,10 +36,10 @@ Jika dokumen berbeda dari kode, catat perbedaan sebagai task dan perbarui dokume
 | Area | Kondisi |
 | --- | --- |
 | Backend API dan modul vision | Kerangka tersedia; ada masalah akurasi data, validasi, dan konkurensi yang harus diperbaiki |
-| TrackNet dan Court Keypoints | Diekstrak; seluruh gambar didecode; split, loader, dan review sampel tersedia; eksperimen model belum dijalankan |
+| TrackNet dan Court Keypoints | Diekstrak; seluruh gambar didecode; split, loader, dan review sampel tersedia; evaluasi bobot pretrained pada split uji TrackNet tersedia, belum ada training proyek |
 | Mendeley v4 | Lengkap: 472 video + 4 CSV; checksum/decode lolos, 78 pasangan memerlukan review perbedaan durasi/jumlah frame |
 | Roboflow, OpenSportsLab, InOrOut | Belum diunduh; ditunda sesuai permintaan pengguna |
-| Model tambahan | Bobot TrackNet dan bounce tersedia, belum terhubung ke pipeline aplikasi |
+| Model tambahan | TrackNet, CatBoost bounce, dan court detector terhubung ke jalur upload; live masih YOLO. Angka evaluasi belum bukti generalisasi ([laporan 02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md)) |
 | Frontend | Prototipe; tombol utama masih alert dan riwayat masih data contoh |
 | Training dan evaluasi end-to-end | Belum dinyatakan selesai |
 

@@ -70,7 +70,9 @@ Untuk OpenSportsLab, angka 3.445 klip/33.791 event berasal dari metadata sumber,
 
 ## Bobot dan kesiapan eksperimen
 
-`yolov8n.pt`, `tracknet.pt`, dan `ctb_regr_bounce.cbm` ada pada `models/`. Hanya YOLO yang menjadi jalur model runtime saat ini. Tidak ada hasil fine-tuning atau benchmark proyek yang dinyatakan selesai.
+`yolov8n.pt` dipakai jalur live. Jalur upload memakai `tracknet.pt`, `ctb_regr_bounce.cbm`, dan `court_model.pt` (pretrained yastrebksv) dengan fallback ke YOLO/heuristik bila bobot tidak ada. Belum ada fine-tuning proyek.
+
+Evaluasi bobot pretrained pada split uji TrackNet (game2 + game5) tercatat di [laporan 02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md). Hasilnya tidak dapat dipakai sebagai bukti generalisasi. Script training TrackNet asli menggabungkan frame semua game lalu mengacaknya sebelum dibagi 70/30, dan model pantulan juga memakai semua game. Split proyek per game baru bermakna untuk model yang dilatih ulang dengan split tersebut, atau untuk data baru seperti rekaman kamera HP.
 
 Target pengelolaan model: catat asal bobot, checksum, arsitektur, input shape, class mapping, preprocessing, versi dependency, dataset/split, serta metrik evaluasi. Pemisahan `models/pretrained/` dan `models/trained/` masih berupa usulan; jangan menganggap folder tersebut sudah menjadi kontrak runtime.
 

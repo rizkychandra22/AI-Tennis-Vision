@@ -10,6 +10,8 @@ Penanggung jawab jalur: **Prima Pratama (video)**.
 
 Prioritas: P1. Dependensi: B01, B03, B06, B07; kontrak pemrosesan I03.
 
+Status: **backend siap, frontend sedang dihubungkan**. Endpoint job, status/progres, hasil, dan daftar hasil tersedia ([video-api.md](../docs/video-api.md)). Uji frontend pertama tercatat pada [laporan 01](report/01-analisis-hasil-upload.md). Butir frontend di bawah dicentang setelah perubahan repository frontend diuji.
+
 - [ ] Hubungkan tombol Proses frontend ke API dan kirim file/kalibrasi yang benar.
 - [ ] Tampilkan status pemrosesan, error input/server, serta hasil berdasarkan respons nyata.
 - [ ] Pisahkan data demonstrasi dari hasil pengguna.
@@ -37,8 +39,10 @@ Penanggung jawab jalur: **Prima Pratama (video)**; pengujian dampak terhadap liv
 
 Prioritas: P1. Dependensi: keputusan eksekusi worker dan kontrak API; B07 untuk persistensi.
 
-- [ ] Pindahkan pemrosesan video berat keluar dari event loop request/live.
-- [ ] Tentukan apakah target memakai job asynchronous, status, progres, retry, dan pembatalan; dokumentasikan kontraknya.
+Status: **sebagian**. Job berjalan di `ThreadPoolExecutor` dalam proses server (`VIDEO_JOB_WORKERS`, default 1), dan satu video diproses dalam satu waktu. Gagal proses menjadi status `failed` dengan pesan error. Status job hilang saat server restart; hasil yang sudah tersimpan tetap terbaca.
+
+- [x] Pindahkan pemrosesan video berat keluar dari event loop request/live. Bukti: [job_service.py](../app/services/job_service.py); `POST /analyze` memakai handler sinkron yang dijalankan di threadpool.
+- [x] Tentukan apakah target memakai job asynchronous, status, progres, retry, dan pembatalan; dokumentasikan kontraknya. Dipakai: job async, status, progres, ETA. Retry dan pembatalan belum disediakan. Kontrak: [video-api.md](../docs/video-api.md).
 - [ ] Pilih teknologi worker/antrean sesuai kebutuhan deployment, tanpa mengasumsikan komponen tersebut sudah ada.
 - [ ] Uji upload panjang bersama sesi live dan request health/hasil.
 - [ ] Tetapkan perilaku saat worker gagal atau proses server restart.
@@ -52,10 +56,10 @@ Penanggung jawab: **Prima Pratama dan Rizky Chandra**, mengikuti jenis sumber ha
 Prioritas: P1/P2 sesuai keputusan produk. Dependensi: B06, B07, I01.
 
 - [ ] Putuskan kebutuhan daftar riwayat, pagination, retensi/penghapusan, dan akses antar pengguna.
-- [ ] Simpan hubungan input, hasil, versi model, dan kalibrasi agar riwayat dapat ditelusuri.
-- [ ] Buat API daftar/detail sesuai keputusan dan hubungkan halaman History yang masih memakai mock.
+- [x] Simpan hubungan input, hasil, versi model, dan kalibrasi agar riwayat dapat ditelusuri. Lingkup: hasil upload; lihat B07.
+- [ ] Buat API daftar/detail sesuai keputusan dan hubungkan halaman History yang masih memakai mock. API `GET /results` dan `GET /result/{video_id}` tersedia; History belum terhubung.
 - [ ] Putuskan apakah pemutaran video asli/overlay termasuk lingkup; jangan menampilkan tombol seolah artefaknya sudah ada.
-- [ ] Uji pembacaan hasil setelah restart serta kegagalan penyimpanan.
+- [x] Uji pembacaan hasil setelah restart serta kegagalan penyimpanan. Lingkup: hasil upload; bukti [test_video_upload.py](../tests/test_video_upload.py).
 
 Kriteria selesai: riwayat berasal dari penyimpanan nyata, akses sesuai kebutuhan yang disepakati, dan metadata input tidak tertukar dengan UUID internal.
 

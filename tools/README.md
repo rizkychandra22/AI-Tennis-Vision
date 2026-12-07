@@ -21,16 +21,27 @@ python tools\debug_detect.py "C:\path\video.mp4"
 
 python tools\eval_tracknet.py "C:\path\TrackNet\game1" --max-clips 2 --detectors repo,tracknet --bounce repo,catboost
 
+# split uji proyek (game2 + game5, dari datasets/prepared/tracknet_splits.json), semua klip
+python tools\eval_tracknet.py "C:\path\TrackNet" --split test --max-clips 0 --detectors tracknet --bounce repo,catboost --tracknet-backend openvino
+
 python tools\test_court.py "C:\path\TrackNet\game1\Clip1"
 python tools\test_court.py --dataset datasets\court_keypoints --max-images 50
 ```
 
 Kebutuhan:
-- `eval_tracknet.py --detectors tracknet` : bobot `models/tracknet.pt` (kode model diambil dari `datasets/tracknet/`)
+- `eval_tracknet.py --detectors tracknet` : bobot `models/tracknet.pt`; detector-nya sama persis dengan app (`app/vision/tracknet_detector.py`), backend lewat `--tracknet-backend`
+- `eval_tracknet.py --tracker` : `none` (default, sama dengan jalur upload: posisi = deteksi asli) atau `repo` (`BallTracker` lama, extrapolasi tanpa batas) buat ngulang angka lama
+- `eval_tracknet.py --split / --games` : filter game, misal `--split test` atau `--games game2,game5`. Ringkasan juga ditulis ke `eval_output/summary.json`
 - `eval_tracknet.py --bounce catboost` : `models/ctb_regr_bounce.cbm` + `pip install catboost`
 - `test_court.py` : clone `https://github.com/yastrebksv/TennisCourtDetector` di sebelah folder project + bobot court di `models/` (nama file mengandung `court`)
 
 Output (`debug_output/`, `eval_output/`, `court_output/`) jangan di-commit.
+
+## Hasil split uji (7 Des 2026)
+
+Hasil lengkap game2 + game5 (23 klip, 4.186 frame, 112 bounce) ada di
+[tasks/report/02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md): TrackNet F1 97,8% (precision 98,6%), CatBoost bounce 110/112,
+heuristik bounce repo F1 45,1% walaupun dikasih posisi sempurna. Angka game1 di bawah disimpan sebagai riwayat.
 
 ## Hasil sementara (3 Des 2026)
 
@@ -65,6 +76,6 @@ Pembanding: tebakan `set_default_perspective` di `court.py` meleset 100-180 px d
 
 1. **Data bocor:** TrackNet & CatBoost pretrained dilatih pakai dataset TrackNet ini juga, jadi skor di atas kemungkinan terlalu bagus. Perlu tes di video yang belum pernah dilihat model (idealnya rekaman HP).
 2. **BounceDetector repo** tetap 2/8 walaupun dikasih posisi bola sempurna (baris ORACLE), dan 4 "bounce"-nya sebenarnya momen pukulan raket. Logikanya perlu diganti, bukan cuma deteksi bolanya.
-3. **Kecepatan:** TrackNet di CPU cuma ±0,3 fps. Mode upload masih bisa kalau diproses di background; mode live butuh GPU.
+3. **Kecepatan:** TrackNet torch di CPU ±0,3-0,5 fps; OpenVINO FP32 ±1 fps (hasil identik); OpenVINO INT8 ±2,4 fps (`tools/bench_tracknet.py`). Mode upload jalan di background; mode live butuh GPU atau model lebih ringan.
 4. **Lisensi:** repo yastrebksv (TrackNet, TennisCourtDetector, model pretrained) nggak punya file lisensi. Perlu dikonfirmasi sebelum dipakai di produk/lomba.
-5. Sampel masih kecil (2 klip). Untuk angka laporan, jalankan `--max-clips 0` di beberapa game.
+5. Angka game1 di atas cuma 2 klip dan masih pakai `BallTracker` lama. Pakai angka split uji di laporan 02.

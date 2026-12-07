@@ -1,6 +1,6 @@
 # Kontrak API saat ini
 
-Snapshot kode: **3 Desember 2026**. [Indeks](README.md). Ini mendokumentasikan perilaku aktif, bukan desain API target. Prefix fitur default adalah `/api/v1` dan bisa berubah melalui konfigurasi.
+Snapshot kode: **7 Desember 2026**. [Indeks](README.md). Ini mendokumentasikan perilaku aktif, bukan desain API target. Prefix fitur default adalah `/api/v1` dan bisa berubah melalui konfigurasi.
 
 ## Daftar endpoint
 
@@ -8,7 +8,11 @@ Snapshot kode: **3 Desember 2026**. [Indeks](README.md). Ini mendokumentasikan p
 | --- | --- | --- |
 | GET | `/` | Informasi aplikasi dan URL dokumentasi |
 | GET | `/api/v1/health` | Diagnostik Python, platform, torch/CUDA, Ultralytics, dan konstanta court |
-| POST | `/api/v1/analysis/analyze` | Upload dan proses video hingga hasil tersedia |
+| POST | `/api/v1/analysis/jobs` | Upload lalu proses di background; respons 202 berisi status job |
+| GET | `/api/v1/analysis/jobs/{job_id}` | Status, progres, ETA, error, dan `result_url` satu job |
+| GET | `/api/v1/analysis/jobs` | Daftar job sejak server terakhir berjalan |
+| GET | `/api/v1/analysis/results` | Ringkasan hasil tersimpan, terbaru dulu |
+| POST | `/api/v1/analysis/analyze` | Upload dan proses video; request menunggu sampai hasil tersedia |
 | GET | `/api/v1/analysis/result/{video_id}` | Baca hasil dari cache atau JSON |
 | GET | `/api/v1/analysis/sample` | Respons demonstrasi statis; bukan analisis input |
 | POST | `/api/v1/live/calibrate` | Mengubah kalibrasi sesi live berdasarkan `session_id` |
@@ -16,7 +20,7 @@ Snapshot kode: **3 Desember 2026**. [Indeks](README.md). Ini mendokumentasikan p
 | POST | `/api/v1/live/webrtc/offer` | Negosiasi SDP |
 | WebSocket | `/api/v1/live/ws` | JPEG biner, pesan kontrol, dan telemetry |
 
-Dokumentasi interaktif default: `/docs`, `/redoc`; schema OpenAPI: `/openapi.json`. Belum ada autentikasi/otorisasi pada endpoint di atas. Belum ada endpoint job/status, daftar seluruh hasil, unduh video overlay, hapus hasil, atau RTSP.
+Dokumentasi interaktif default: `/docs`, `/redoc`; schema OpenAPI: `/openapi.json`. Belum ada autentikasi/otorisasi pada endpoint di atas. Belum ada retry/pembatalan job, unduh video overlay, hapus hasil, atau RTSP. Detail endpoint upload untuk frontend: [video-api.md](video-api.md).
 
 ## Upload video
 
@@ -27,6 +31,8 @@ Content type: `multipart/form-data`.
 | `file` | Ya | File dengan ekstensi `.mp4`, `.mov`, `.avi`, `.mkv`, atau `.webm` |
 | `calibration_corners` | Tidak | String JSON empat pasangan piksel `[[x,y], ...]` |
 
+Ukuran file maksimum `MAX_UPLOAD_MB` (default 500 MB). Tanpa `calibration_corners`, server mencoba deteksi court otomatis dari beberapa frame; bila gagal, dipakai perspektif perkiraan dengan peringatan di `pipeline.warnings`.
+
 Urutan sudut: jauh-kiri, jauh-kanan, dekat-kanan, dekat-kiri. Tidak ada parameter FPS, pilihan model, atau mode tunggal/ganda pada endpoint ini. Contoh string kalibrasi hanya menunjukkan format, bukan kalibrasi universal:
 
 ```json
@@ -36,10 +42,10 @@ Urutan sudut: jauh-kiri, jauh-kanan, dekat-kanan, dekat-kiri. Tidak ada paramete
 Contoh PowerShell, ganti path video dengan file yang tersedia:
 
 ```powershell
-curl.exe -X POST http://127.0.0.1:8000/api/v1/analysis/analyze -F "file=@C:/videos/rally.mp4"
+curl.exe -X POST http://127.0.0.1:8000/api/v1/analysis/jobs -F "file=@C:/videos/rally.mp4"
 ```
 
-Request menunggu pemrosesan seluruh video. Ekstensi yang ditolak menghasilkan 400; error pemrosesan di blok handler menjadi 500. Validasi Pydantic/FastAPI dapat menghasilkan 422. String kalibrasi yang gagal diparse belum menghasilkan error yang konsisten karena kode mengabaikannya.
+`POST /jobs` langsung mengembalikan 202. Client memantau `GET /jobs/{job_id}` sampai status `done` (hasil di `result_url`) atau `failed` (alasan di `error`). `POST /analyze` menunggu seluruh video selesai, yang di CPU dapat memakan waktu jauh lebih lama dari durasi video. Ekstensi yang ditolak dan `calibration_corners` yang bukan JSON empat titik menghasilkan 400; file di atas batas ukuran menghasilkan 413. Error pemrosesan menjadi 500 pada `/analyze` dan status `failed` pada job. Validasi Pydantic/FastAPI dapat menghasilkan 422. Status job disimpan di memori proses dan hilang saat server restart; hasil yang sudah tersimpan tetap dapat dibaca.
 
 ## Struktur hasil video
 
@@ -51,13 +57,18 @@ Sumber: [schemas/analysis.py](../app/schemas/analysis.py).
 | `TrajectoryPoint` | `frame_idx`, `timestamp`, `pixel`, `court` opsional, `confidence` |
 | `BounceEvent` | `bounce_index`, `frame_idx`, `timestamp`, `pixel_coord`, `court_coord`, `speed_kmh`, `is_in`, `distance_to_line_cm` |
 | `AnalysisSummary` | `total_shots`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `avg_speed_kmh` |
-| `VideoAnalysisResponse` | `video_id`, `filename`, `fps`, `total_frames`, `duration_seconds`, `bounces`, `summary`, `trajectory_sample` |
+| `VideoAnalysisResponse` | `video_id`, `filename`, `fps`, `total_frames`, `duration_seconds`, `bounces`, `summary`, `trajectory_sample`, `pipeline` |
+| `AnalysisJobStatus` | `job_id`, `status`, `filename`, `created_at`, `started_at`, `finished_at`, `frames_done`, `total_frames`, `progress`, `eta_seconds`, `queue_position`, `error`, `result_url` |
+| `AnalysisListItem` | `video_id`, `filename`, `original_filename`, `created_at`, `duration_seconds`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `detector`, `calibration` |
 
 Semantik yang perlu diperhatikan:
 
-- `filename` sekarang merupakan nama file upload yang sudah diubah menjadi UUID, bukan nama asli.
-- Timestamp upload dinyatakan dalam detik relatif video. Koordinat piksel dan court tidak mempunyai satuan yang sama; court memakai meter.
-- `trajectory_sample` diambil pada frame genap dan dipotong menjadi maksimal 100 titik pertama; bukan keseluruhan lintasan atau sampling merata sepanjang video.
+- `filename` adalah nama file upload yang sudah diubah menjadi UUID. Nama asli ada di `pipeline.original_filename`. `job_id` sama dengan `video_id`.
+- Timestamp upload dinyatakan dalam detik relatif video dengan resolusi satu frame (`pipeline.timestamp_resolution_s`); gunakan `frame_idx` untuk mencocokkan ke video. Koordinat piksel dan court tidak mempunyai satuan yang sama; court memakai meter.
+- `trajectory_sample` hanya berisi frame yang bolanya terdeteksi, diambil merata sepanjang video hingga `VIDEO_TRAJECTORY_SAMPLE_MAX` titik (default 300). Frame tanpa deteksi tidak diisi tebakan.
+- `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` dapat `null` bila tidak dapat dihitung; `total_shots` saat ini `null` karena deteksi pukulan belum ada.
+- Bila `pipeline.calibration` bernilai `default_perspective`, koordinat court, IN/OUT, dan kecepatan tidak dapat dipercaya walaupun field-nya berisi nilai.
+- `pipeline` mencatat detector, backend, metode bounce, kalibrasi, peringatan, dan waktu proses per tahap (`timings_s`). `fps` adalah frame rate video sumber; kecepatan proses ada di `pipeline.processing_fps`.
 - `total_shots` saat ini disamakan dengan `total_bounces`. Jangan menafsirkannya sebagai hitungan pukulan yang sudah dideteksi terpisah.
 - Kecepatan ringkasan berasal dari daftar event bounce, bukan maksimum/rata-rata seluruh frame.
 - `is_in` hanya boolean. Tidak ada confidence keputusan atau nilai unknown. Definisi `distance_to_line_cm` dan model radius masih perlu validasi terhadap kebutuhan kontak nyata.
@@ -101,4 +112,4 @@ Offer: JSON `{"sdp":"...","type":"offer"}`. Jika aiortc tersedia, respons berisi
 
 ## Perubahan kontrak yang direncanakan
 
-Status job asynchronous, identitas kalibrasi, mode permainan, timestamp capture, kualitas estimasi, dan status keputusan unknown adalah kebutuhan rancangan berikutnya. Bentuk field/endpoint final belum diputuskan. Perubahan perlu dijalankan bersama integrasi frontend dan pengujian kontrak, bukan hanya mengganti contoh dalam dokumen ini.
+Job asynchronous upload sudah tersedia tanpa retry/pembatalan. Identitas kalibrasi live, mode permainan, timestamp capture, kualitas estimasi, dan status keputusan unknown adalah kebutuhan rancangan berikutnya. Bentuk field/endpoint final belum diputuskan. Perubahan perlu dijalankan bersama integrasi frontend dan pengujian kontrak, bukan hanya mengganti contoh dalam dokumen ini.
