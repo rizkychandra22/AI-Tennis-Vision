@@ -24,6 +24,10 @@ Contoh:
     python tools/train_bounce_catboost.py "C:\\Users\\nama\\Downloads\\Dataset.zip"
     python tools/train_bounce_catboost.py "C:\\path\\TrackNet" --tracknet-frames eval_output\\frames_tracknet.csv
     python tools/train_bounce_catboost.py "C:\\Downloads\\Dataset" "C:\\Downloads\\game1"   (game kepisah di 2 folder)
+    python tools/train_bounce_catboost.py "C:\\path\\Dataset.zip" --tune-threshold
+
+--tune-threshold: threshold model baru dipilih dari F1 terbaik di game VALIDATION (posisi label), lalu
+dipakai apa adanya di game test. Game test nggak ikut milih apa-apa, jadi angkanya tetap jujur.
 
 Butuh: pip install catboost (sudah ada di requirements). Tanpa GPU, beberapa menit di CPU.
 """
@@ -221,6 +225,8 @@ def main():
                     help="frames_tracknet.csv dari eval_tracknet.py; kalau nggak ada, cuma ORACLE")
     ap.add_argument("--seed", type=int, default=5)
     ap.add_argument("--threshold", type=float, default=0.45, help="threshold skor (sama dengan app)")
+    ap.add_argument("--tune-threshold", action="store_true",
+                    help="pilih threshold model baru dari F1 terbaik di split validation (posisi label)")
     ap.add_argument("--report", default=str(ROOT / "eval_output" / "catboost_retrain.json"))
     args = ap.parse_args()
 
@@ -275,36 +281,62 @@ def main():
     else:
         print("frames_tracknet.csv nggak ada -> cuma dinilai pakai posisi label (ORACLE)")
 
-    models = {"pretrained": Path(args.pretrained), "split_train": out}
+    # ---------------- threshold dari validation (opsional) ----------------
+    sweep, tuned = [], None
+    if args.tune_threshold:
+        val_clips = by_split.get("validation", [])
+        if not val_clips:
+            sys.exit("--tune-threshold butuh game split validation (game4) di sumber data")
+        load_catboost.cache_clear()
+        for t in [round(0.20 + 0.05 * i, 2) for i in range(11)]:  # 0.20 .. 0.70
+            r = evaluate(CatBoostBounceDetector(str(out), threshold=t), val_clips, labels)
+            sweep.append(dict(threshold=t, **r))
+        # F1 tertinggi; kalau seri pilih yang paling dekat 0.45 (default app)
+        tuned = max(sweep, key=lambda r: (r["f1"], -abs(r["threshold"] - args.threshold)))["threshold"]
+        print(f"\nThreshold dari validation ({', '.join(games['validation'])}, posisi label):")
+        print(f"  {'thr':>5s} {'P':>7s} {'R':>7s} {'F1':>7s} {'benar/asli':>11s} {'salah':>6s}")
+        for r in sweep:
+            mark = "  <- dipilih" if r["threshold"] == tuned else ""
+            print(f"  {r['threshold']:5.2f} {r['precision'] * 100:6.1f}% {r['recall'] * 100:6.1f}% {r['f1'] * 100:6.1f}% "
+                  f"{str(r['tp']) + '/' + str(r['gt']):>11s} {r['fp']:6d}{mark}")
+
+    models = {"pretrained": (Path(args.pretrained), args.threshold), "split_train": (out, args.threshold)}
+    if tuned is not None and tuned != args.threshold:
+        models[f"split_train@{tuned:.2f}"] = (out, tuned)
     results = []
-    for mname, mpath in models.items():
+    for mname, (mpath, thr) in models.items():
         if not mpath.exists():
             print(f"  (lewati {mname}: {mpath} nggak ada)")
             continue
         load_catboost.cache_clear()
-        det = CatBoostBounceDetector(str(mpath), threshold=args.threshold)
+        det = CatBoostBounceDetector(str(mpath), threshold=thr)
         for split in ("validation", "test"):
             clips = by_split.get(split, [])
             if not clips:
                 continue
-            results.append(dict(model=mname, split=split, source="ORACLE",
+            results.append(dict(model=mname, threshold=thr, split=split, source="ORACLE",
                                 **evaluate(det, clips, labels)))
             if tracks is not None:
                 r = evaluate(det, clips, labels, tracks)
                 if r["clips"]:
-                    results.append(dict(model=mname, split=split, source="TrackNet", **r))
+                    results.append(dict(model=mname, threshold=thr, split=split, source="TrackNet", **r))
 
     bar = "=" * 92
-    print(f"\n{bar}\nBOUNCE (+-2 frame, threshold {args.threshold}) - pretrained vs dilatih ulang di game train\n{bar}")
-    print(f"{'model':12s} {'split':11s} {'sumber':9s} {'klip':>4s} {'P':>7s} {'R':>7s} {'F1':>7s} "
+    print(f"\n{bar}\nBOUNCE (+-2 frame) - pretrained vs dilatih ulang di game train\n{bar}")
+    print(f"{'model':17s} {'split':11s} {'sumber':9s} {'klip':>4s} {'P':>7s} {'R':>7s} {'F1':>7s} "
           f"{'benar/asli':>11s} {'salah':>6s} {'@pukulan':>9s}")
     for r in results:
-        print(f"{r['model']:12s} {r['split']:11s} {r['source']:9s} {r['clips']:4d} {r['precision'] * 100:6.1f}% "
+        print(f"{r['model']:17s} {r['split']:11s} {r['source']:9s} {r['clips']:4d} {r['precision'] * 100:6.1f}% "
               f"{r['recall'] * 100:6.1f}% {r['f1'] * 100:6.1f}% {str(r['tp']) + '/' + str(r['gt']):>11s} "
               f"{r['fp']:6d} {r['fp_on_hit']:9d}")
     print("\nCara baca:")
     print("  - pretrained  : model yastrebksv, ikut dilatih pakai game validation & test -> angkanya bocor")
     print("  - split_train : model baru, cuma lihat game train -> ini angka yang jujur buat game4/game2/game5")
+    if tuned is not None and tuned != args.threshold:
+        print(f"  - split_train@{tuned:.2f}: threshold dipilih di validation; angka validation-nya jadi optimistis,"
+              " angka test tetap jujur")
+    elif tuned is not None:
+        print(f"  - threshold terbaik di validation = {tuned:.2f} (sama dengan default), jadi nggak ada baris tambahan")
     print("  - TrackNet    : posisi dari frames_tracknet.csv (TrackNet sendiri tetap bocor, lihat laporan 02)")
 
     report = dict(
@@ -312,8 +344,8 @@ def main():
         source=[str(s) for s in args.source], splits_file=str(SPLITS_FILE.relative_to(ROOT)),
         games=games, train_rows=int(len(X)), train_bounces=int(y.sum()), seed=args.seed,
         grid=GRID, best_params=search["params"], train_seconds=round(train_s, 1),
-        threshold=args.threshold, model_path=str(out), model_sha256=sha256(out),
-        pretrained_sha256=sha256(models["pretrained"]) if models["pretrained"].exists() else None,
+        threshold=args.threshold, tuned_threshold=tuned, threshold_sweep_validation=sweep, model_path=str(out), model_sha256=sha256(out),
+        pretrained_sha256=sha256(args.pretrained) if Path(args.pretrained).exists() else None,
         tracknet_frames=args.tracknet_frames if tracks is not None else None,
         results=results,
     )
