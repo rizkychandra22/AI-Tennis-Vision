@@ -16,7 +16,7 @@ from app.schemas.analysis import (
 )
 from app.services.analysis_service import analysis_service
 from app.services.job_service import job_service
-from app.services.video_service import video_service
+from app.services.video_service import resolve_game_mode, video_service
 
 router = APIRouter()
 
@@ -41,6 +41,16 @@ def _parse_corners(calibration_corners: Optional[str]) -> Optional[List[Tuple[fl
             detail=f"calibration_corners tidak valid ({e}). Format: [[x,y],[x,y],[x,y],[x,y]] "
                    f"urutan kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat."
         )
+
+
+def _parse_game_mode(game_mode: Optional[str]) -> Optional[str]:
+    """game_mode opsional: singles | doubles (huruf besar/kecil bebas). Kosong -> default server."""
+    if not game_mode:
+        return None
+    try:
+        return resolve_game_mode(game_mode)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
 
 def _save_upload(file: UploadFile) -> str:
@@ -87,14 +97,16 @@ def _remove_upload(path: str):
 @router.post("/jobs", response_model=AnalysisJobStatus, status_code=202)
 def create_analysis_job(
     file: UploadFile = File(...),
-    calibration_corners: Optional[str] = Form(None)
+    calibration_corners: Optional[str] = Form(None),
+    game_mode: Optional[str] = Form(None, description="singles (default) atau doubles: garis samping IN/OUT"),
 ):
     """Upload video, proses di BACKGROUND. Langsung balikin job_id (== video_id hasil nanti).
     Cek progres di GET /analysis/jobs/{job_id}; kalau status "done", ambil hasil di result_url.
     """
     corners = _parse_corners(calibration_corners)
+    mode = _parse_game_mode(game_mode)
     path = _save_upload(file)
-    return job_service.submit(path, file.filename, corners)
+    return job_service.submit(path, file.filename, corners, mode)
 
 
 @router.get("/jobs/{job_id}", response_model=AnalysisJobStatus)
@@ -131,6 +143,7 @@ def list_analysis_results(limit: int = Query(50, ge=1, le=500)):
             max_speed_kmh=r.summary.max_speed_kmh,
             detector=pl.get("detector"),
             calibration=pl.get("calibration"),
+            game_mode=pl.get("game_mode"),
         ))
     return items
 
@@ -138,7 +151,8 @@ def list_analysis_results(limit: int = Query(50, ge=1, le=500)):
 @router.post("/analyze", response_model=VideoAnalysisResponse)
 def analyze_video(
     file: UploadFile = File(...),
-    calibration_corners: Optional[str] = Form(None)
+    calibration_corners: Optional[str] = Form(None),
+    game_mode: Optional[str] = Form(None, description="singles (default) atau doubles: garis samping IN/OUT"),
 ):
     """Upload video dan TUNGGU sampai selesai (versi lama, tetap dipertahankan).
     Untuk video yang agak panjang pakai POST /analysis/jobs, karena TrackNet di CPU lambat.
@@ -146,9 +160,11 @@ def analyze_video(
     (live streaming & request lain nggak ikut nunggu).
     """
     corners = _parse_corners(calibration_corners)
+    mode = _parse_game_mode(game_mode)
     path = _save_upload(file)
     try:
-        return video_service.process_video(path, custom_corners=corners, original_filename=file.filename)
+        return video_service.process_video(path, custom_corners=corners, original_filename=file.filename,
+                                           game_mode=mode)
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Analysis failed: {type(e).__name__}: {e}")
     finally:

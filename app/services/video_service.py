@@ -35,6 +35,17 @@ BounceFn = Callable[[Track, List[Tuple[int, float, float]]], List[Tuple[int, flo
 SPEED_LOOKBACK_FRAMES = 3
 
 
+GAME_MODES = ("singles", "doubles")
+
+
+def resolve_game_mode(game_mode: Optional[str]) -> str:
+    """Normalisasi mode permainan. None/"" -> settings.VIDEO_GAME_MODE. Nilai lain -> ValueError."""
+    mode = (game_mode or settings.VIDEO_GAME_MODE or "singles").strip().lower()
+    if mode not in GAME_MODES:
+        raise ValueError(f"game_mode harus salah satu dari {', '.join(GAME_MODES)}, bukan {game_mode!r}")
+    return mode
+
+
 class VideoService:
     """Service to process tennis match videos (mode upload) and produce structured analytics.
 
@@ -164,9 +175,12 @@ class VideoService:
         custom_corners: Optional[List[Tuple[float, float]]] = None,
         progress_cb: Optional[ProgressFn] = None,
         original_filename: Optional[str] = None,
+        game_mode: Optional[str] = None,
     ) -> VideoAnalysisResponse:
+        """game_mode: 'singles' / 'doubles'; None = settings.VIDEO_GAME_MODE."""
+        mode = resolve_game_mode(game_mode)
         with self._lock:
-            return self._process_video(video_path, custom_corners, progress_cb, original_filename)
+            return self._process_video(video_path, custom_corners, progress_cb, original_filename, mode)
 
     def _process_video(
         self,
@@ -174,6 +188,7 @@ class VideoService:
         custom_corners: Optional[List[Tuple[float, float]]],
         progress_cb: Optional[ProgressFn],
         original_filename: Optional[str],
+        game_mode: str = "singles",
     ) -> VideoAnalysisResponse:
         t_start = time.perf_counter()
         warnings: List[str] = []
@@ -181,7 +196,7 @@ class VideoService:
         cap = cv2.VideoCapture(video_path)
         try:
             return self._analyze_capture(cap, video_path, custom_corners, progress_cb, original_filename,
-                                         t_start, warnings)
+                                         t_start, warnings, game_mode)
         finally:
             cap.release()  # dilepas juga kalau gagal di tengah jalan
 
@@ -194,6 +209,7 @@ class VideoService:
         original_filename: Optional[str],
         t_start: float,
         warnings: List[str],
+        game_mode: str = "singles",
     ) -> VideoAnalysisResponse:
         if not cap.isOpened():
             raise ValueError(f"Unable to open video source: {video_path}")
@@ -233,7 +249,7 @@ class VideoService:
         detector, detector_name, device = self._make_detector(warnings)
         bounce_fn, bounce_name = self._make_bounce(warnings)
         timings["model_load"] = time.perf_counter() - t_stage
-        classifier = InOutClassifier(court)
+        classifier = InOutClassifier(court, doubles=(game_mode == "doubles"))
 
         track: Track = []                                   # per frame: (x, y) | None
         raw_trajectory: List[Tuple[int, float, float]] = []  # frame yang ada bola saja
@@ -339,6 +355,7 @@ class VideoService:
             "tracknet_backend": getattr(detector, "backend", None),
             "bounce_method": bounce_name,
             "calibration": calibration,
+            "game_mode": game_mode,  # garis samping IN/OUT: singles | doubles
             "court_reliable": court_reliable,  # false -> court_coord, IN/OUT, speed = null
             "court": court_info,
             "speed_method": "instant_pre_bounce (sementara, bisa meleset karena bola melayang)",

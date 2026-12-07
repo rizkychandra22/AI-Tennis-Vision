@@ -69,7 +69,7 @@ Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak men
 | [BounceDetector](../app/vision/bounce_detector.py) | Puncak lokal koordinat y pada jendela lima titik | Kandidat perubahan lintasan belum membuktikan kontak dengan lantai |
 | [CourtModel](../app/vision/court.py) | Homografi empat sudut atau perspektif perkiraan dari dimensi frame | Tidak mendeteksi garis otomatis; hasil homografi gagal belum ditolak dengan benar |
 | [SpeedEstimator](../app/vision/speed_estimator.py) | Jarak dua titik pada bidang dibagi interval frame/FPS; cap 280 km/jam | Belum menggunakan timestamp capture untuk live atau merekonstruksi gerak 3D |
-| [InOutClassifier](../app/vision/in_out_classifier.py) | Batas persegi panjang dan radius yang dikonfigurasi | Secara default tunggal; mode servis/ganda tidak diekspos oleh service |
+| [InOutClassifier](../app/vision/in_out_classifier.py) | Batas persegi panjang dan radius yang dikonfigurasi | Default tunggal; upload memakai `game_mode` (tunggal/ganda), live tetap tunggal; area servis belum ada |
 
 ## Penyimpanan dan lifecycle
 

@@ -30,10 +30,11 @@ Content type: `multipart/form-data`.
 | --- | --- | --- |
 | `file` | Ya | File dengan ekstensi `.mp4`, `.mov`, `.avi`, `.mkv`, atau `.webm` |
 | `calibration_corners` | Tidak | String JSON empat pasangan piksel `[[x,y], ...]` |
+| `game_mode` | Tidak | `singles` (default `VIDEO_GAME_MODE`) atau `doubles`; menentukan garis samping IN/OUT |
 
 Ukuran file maksimum `MAX_UPLOAD_MB` (default 500 MB). Tanpa `calibration_corners`, server mencoba deteksi court otomatis dari beberapa frame; bila gagal, dipakai perspektif perkiraan dengan peringatan di `pipeline.warnings`.
 
-Urutan sudut: jauh-kiri, jauh-kanan, dekat-kanan, dekat-kiri. Tidak ada parameter FPS, pilihan model, atau mode tunggal/ganda pada endpoint ini. Contoh string kalibrasi hanya menunjukkan format, bukan kalibrasi universal:
+Urutan sudut: jauh-kiri, jauh-kanan, dekat-kanan, dekat-kiri. Tidak ada parameter FPS atau pilihan model pada endpoint ini. Pojok yang dikirim selalu pojok **tunggal**, termasuk pada `game_mode=doubles`; garis ganda dihitung dari geometri lapangan. Contoh string kalibrasi hanya menunjukkan format, bukan kalibrasi universal:
 
 ```json
 [[360,300],[920,300],[1120,610],[160,610]]
@@ -45,7 +46,7 @@ Contoh PowerShell, ganti path video dengan file yang tersedia:
 curl.exe -X POST http://127.0.0.1:8000/api/v1/analysis/jobs -F "file=@C:/videos/rally.mp4"
 ```
 
-`POST /jobs` langsung mengembalikan 202. Client memantau `GET /jobs/{job_id}` sampai status `done` (hasil di `result_url`) atau `failed` (alasan di `error`). `POST /analyze` menunggu seluruh video selesai, yang di CPU dapat memakan waktu jauh lebih lama dari durasi video. Ekstensi yang ditolak dan `calibration_corners` yang bukan JSON empat titik menghasilkan 400; file di atas batas ukuran menghasilkan 413. Error pemrosesan menjadi 500 pada `/analyze` dan status `failed` pada job. Validasi Pydantic/FastAPI dapat menghasilkan 422. Status job disimpan di memori proses dan hilang saat server restart; hasil yang sudah tersimpan tetap dapat dibaca.
+`POST /jobs` langsung mengembalikan 202. Client memantau `GET /jobs/{job_id}` sampai status `done` (hasil di `result_url`) atau `failed` (alasan di `error`). `POST /analyze` menunggu seluruh video selesai, yang di CPU dapat memakan waktu jauh lebih lama dari durasi video. Ekstensi yang ditolak, `calibration_corners` yang bukan JSON empat titik, dan `game_mode` selain `singles`/`doubles` menghasilkan 400; file di atas batas ukuran menghasilkan 413. Error pemrosesan menjadi 500 pada `/analyze` dan status `failed` pada job. Validasi Pydantic/FastAPI dapat menghasilkan 422. Status job disimpan di memori proses dan hilang saat server restart; hasil yang sudah tersimpan tetap dapat dibaca.
 
 ## Struktur hasil video
 
@@ -59,7 +60,7 @@ Sumber: [schemas/analysis.py](../app/schemas/analysis.py).
 | `AnalysisSummary` | `total_shots`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `avg_speed_kmh` |
 | `VideoAnalysisResponse` | `video_id`, `filename`, `fps`, `total_frames`, `duration_seconds`, `bounces`, `summary`, `trajectory_sample`, `pipeline` |
 | `AnalysisJobStatus` | `job_id`, `status`, `filename`, `created_at`, `started_at`, `finished_at`, `frames_done`, `total_frames`, `progress`, `eta_seconds`, `queue_position`, `error`, `result_url` |
-| `AnalysisListItem` | `video_id`, `filename`, `original_filename`, `created_at`, `duration_seconds`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `detector`, `calibration` |
+| `AnalysisListItem` | `video_id`, `filename`, `original_filename`, `created_at`, `duration_seconds`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `detector`, `calibration`, `game_mode` |
 
 Semantik yang perlu diperhatikan:
 
@@ -68,6 +69,7 @@ Semantik yang perlu diperhatikan:
 - `trajectory_sample` hanya berisi frame yang bolanya terdeteksi, diambil merata sepanjang video hingga `VIDEO_TRAJECTORY_SAMPLE_MAX` titik (default 300). Frame tanpa deteksi tidak diisi tebakan.
 - `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` dapat `null` bila tidak dapat dihitung; `total_shots` saat ini `null` karena deteksi pukulan belum ada.
 - Bila kalibrasi lapangan tidak valid (`pipeline.calibration` = `default_perspective`, `pipeline.court_reliable` = `false`), `bounces[].court_coord`, `is_in`, `distance_to_line_cm`, `speed_kmh`, `trajectory_sample[].court`, serta `summary.in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, dan `avg_speed_kmh` bernilai `null`. Client menampilkannya sebagai "tidak diketahui", bukan OUT atau 0. Jumlah pantulan dan posisi piksel tetap tersedia.
+- `pipeline.game_mode` mencatat garis samping yang dipakai IN/OUT (`singles` atau `doubles`). Servis belum dibedakan: pada `doubles`, bola servis yang jatuh di lorong ganda tetap dihitung IN.
 - `pipeline` mencatat detector, backend, metode bounce, kalibrasi, peringatan, dan waktu proses per tahap (`timings_s`). `fps` adalah frame rate video sumber; kecepatan proses ada di `pipeline.processing_fps`.
 - `total_shots` saat ini disamakan dengan `total_bounces`. Jangan menafsirkannya sebagai hitungan pukulan yang sudah dideteksi terpisah.
 - Kecepatan ringkasan berasal dari daftar event bounce, bukan maksimum/rata-rata seluruh frame.
@@ -112,4 +114,4 @@ Offer: JSON `{"sdp":"...","type":"offer"}`. Jika aiortc tersedia, respons berisi
 
 ## Perubahan kontrak yang direncanakan
 
-Job asynchronous upload sudah tersedia tanpa retry/pembatalan. Identitas kalibrasi live, mode permainan, timestamp capture, kualitas estimasi, dan status keputusan unknown adalah kebutuhan rancangan berikutnya. Bentuk field/endpoint final belum diputuskan. Perubahan perlu dijalankan bersama integrasi frontend dan pengujian kontrak, bukan hanya mengganti contoh dalam dokumen ini.
+Job asynchronous upload sudah tersedia tanpa retry/pembatalan. Upload menerima mode tunggal/ganda; pembedaan servis/rally belum ada. Identitas kalibrasi live, mode permainan live, timestamp capture, kualitas estimasi, dan status keputusan unknown adalah kebutuhan rancangan berikutnya. Bentuk field/endpoint final belum diputuskan. Perubahan perlu dijalankan bersama integrasi frontend dan pengujian kontrak, bukan hanya mengganti contoh dalam dokumen ini.

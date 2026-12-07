@@ -5,7 +5,7 @@ Base URL: `/api/v1/analysis`. Mode live (`/api/v1/live/...`) tidak terpengaruh.
 ## Alur yang disarankan (background job)
 
 ```
-POST /jobs            (multipart: file, calibration_corners?)  -> 202 {job_id, status:"queued"|"processing", ...}
+POST /jobs            (multipart: file, calibration_corners?, game_mode?) -> 202 {job_id, status:"queued"|"processing", ...}
 GET  /jobs/{job_id}   (polling tiap 2-5 detik)                  -> {status, progress 0-1, eta_seconds, ...}
 GET  /result/{job_id} (setelah status == "done")                -> hasil lengkap (VideoAnalysisResponse)
 ```
@@ -16,6 +16,9 @@ job yang belum selesai hilang (hasil yang sudah selesai tetap ada di `GET /resul
 ### `POST /jobs`
 Form-data:
 - `file` (wajib): `.mp4 .mov .avi .mkv .webm`, maks `MAX_UPLOAD_MB` (default 500 MB)
+- `game_mode` (opsional): `singles` (default, dari `VIDEO_GAME_MODE`) atau `doubles`. Menentukan garis samping
+  buat IN/OUT: singles 8,23 m, doubles 10,97 m. Nilai lain -> 400. Servis (harus masuk kotak servis) belum
+  dibedakan di kedua mode, jadi di mode doubles bola servis yang jatuh di lorong ganda tetap dihitung IN.
 - `calibration_corners` (opsional): JSON 4 titik pojok lapangan **singles** dalam pixel,
   urutan kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat. Contoh `[[528,273],[751,273],[926,678],[352,679]]`.
   Kalau dikirim, ini yang dipakai. Kalau nggak, lapangan **dideteksi otomatis** (court detector,
@@ -58,6 +61,7 @@ Hasil lengkap. Field yang perlu diperhatikan frontend:
 - `pipeline`: info cara hasil dibuat - `detector`, `bounce_method`, `calibration`, `court`, `speed_method`,
   `processing_seconds`, `original_filename`, `created_at`, dan `warnings` (tampilkan ke user kalau ada).
   - `calibration`: `manual_corners` | `auto_court_detector` | `default_perspective` (tebakan -> `court_reliable: false`)
+  - `game_mode`: `singles` | `doubles`, garis samping yang dipakai IN/OUT
   - `court`: `corners` (4 pojok singles yang dipakai, bisa buat gambar overlay lapangan di frontend),
     plus `frames_ok`, `frames_tried`, `jitter_px`, `reproj_err_px` kalau hasil deteksi otomatis
   - `frames_with_ball`: jumlah frame yang bolanya benar-benar terdeteksi (`gap_fill: none` = nggak ada posisi tebakan)
@@ -86,6 +90,7 @@ MAX_UPLOAD_MB=500
 KEEP_UPLOADS=false             # true = file video nggak dihapus setelah diproses
 VIDEO_JOB_WORKERS=1
 VIDEO_COURT_AUTO=true          # deteksi lapangan otomatis kalau calibration_corners nggak dikirim
+VIDEO_GAME_MODE=singles        # default game_mode kalau field form nggak dikirim (singles | doubles)
 COURT_WEIGHTS=models/court_model.pt
 VIDEO_COURT_SAMPLES=5
 VIDEO_COURT_MAX_JITTER_PX=15

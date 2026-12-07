@@ -40,7 +40,7 @@ Ketentuan berikut menjadi acuan implementasi dan pengujian, bukan klaim bahwa ko
 | Keputusan | Mengapa perlu diputuskan | Task |
 | --- | --- | --- |
 | Kecepatan yang dilaporkan: proyeksi bidang atau estimasi kecepatan ruang | Homografi bidang lapangan tidak otomatis merekonstruksi gerak bola di udara | M04 |
-| Nomor pertandingan tunggal/ganda dan penilaian servis/rally | Area IN berbeda; API saat ini tidak menerima parameter mode permainan | M05 |
+| Nomor pertandingan tunggal/ganda dan penilaian servis/rally | Area IN berbeda; upload menerima `game_mode` singles/doubles, live belum, servis/rally belum dibedakan | M05 |
 | Toleransi garis, posisi kontak, dan ketidakpastian | Radius bola di kode belum merupakan model jejak kontak yang tervalidasi | M05, V01 |
 | Kamera, resolusi, FPS, CPU/GPU, dan target latensi | Menentukan batas operasional serta cara evaluasi | V01 |
 | Batas upload, retensi video, akses hasil, dan kebutuhan pengguna | Belum ada kebijakan yang lengkap pada runtime | B06, I04 |

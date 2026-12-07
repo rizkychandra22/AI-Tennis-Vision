@@ -33,7 +33,8 @@ class JobService:
 
     # ------------------------------------------------------------------ #
     def submit(self, video_path: str, original_filename: Optional[str],
-               corners: Optional[List[Tuple[float, float]]]) -> AnalysisJobStatus:
+               corners: Optional[List[Tuple[float, float]]],
+               game_mode: Optional[str] = None) -> AnalysisJobStatus:
         job_id = os.path.splitext(os.path.basename(video_path))[0]  # nama file upload = <uuid>
         job = {
             "job_id": job_id, "status": "queued", "filename": original_filename,
@@ -43,7 +44,7 @@ class JobService:
         }
         with self._lock:
             self._jobs[job_id] = job
-        self._executor.submit(self._run, job_id, video_path, original_filename, corners)
+        self._executor.submit(self._run, job_id, video_path, original_filename, corners, game_mode)
         return self.get(job_id)
 
     def _update(self, job_id: str, **kw):
@@ -52,7 +53,7 @@ class JobService:
                 self._jobs[job_id].update(kw)
 
     def _run(self, job_id: str, video_path: str, original_filename: Optional[str],
-             corners: Optional[List[Tuple[float, float]]]):
+             corners: Optional[List[Tuple[float, float]]], game_mode: Optional[str] = None):
         self._update(job_id, status="processing", started_at=_now(), _t0=time.monotonic())
 
         def progress(done: int, total: int):
@@ -69,7 +70,7 @@ class JobService:
 
         try:
             res = video_service.process_video(video_path, custom_corners=corners, progress_cb=progress,
-                                              original_filename=original_filename)
+                                              original_filename=original_filename, game_mode=game_mode)
             self._update(job_id, status="done", finished_at=_now(), progress=1.0, eta_seconds=0.0,
                          result_url=f"{settings.API_STR}/analysis/result/{res.video_id}")
         except Exception as e:  # jangan ditelan diam-diam: simpan pesan error di job

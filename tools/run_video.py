@@ -108,6 +108,7 @@ def main():
     ap.add_argument("--backend", choices=["torch", "openvino", "openvino_int8"], help="TRACKNET_BACKEND")
     ap.add_argument("--corners", help='calibration_corners JSON, misal "[[x,y],[x,y],[x,y],[x,y]]"')
     ap.add_argument("--no-court-auto", action="store_true", help="matikan deteksi court otomatis")
+    ap.add_argument("--game-mode", choices=["singles", "doubles"], help="garis samping IN/OUT (default dari setting)")
     ap.add_argument("--overlay", action="store_true", help="bikin video overlay + PNG tiap bounce")
     ap.add_argument("--out", default="debug_output")
     args = ap.parse_args()
@@ -145,7 +146,8 @@ def main():
     work = tmp / f"{uuid.uuid4()}{src.suffix.lower()}"
     shutil.copy2(src, work)
     try:
-        res = video_service.process_video(str(work), custom_corners=corners, original_filename=src.name)
+        res = video_service.process_video(str(work), custom_corners=corners, original_filename=src.name,
+                                          game_mode=args.game_mode)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -153,7 +155,7 @@ def main():
     bar = "=" * 78
     print(f"\n{bar}\n{src.name}: {res.total_frames} frame, {res.fps:.2f} fps, {res.duration_seconds:.2f} s\n{bar}")
     print(f"detector      : {p.get('detector')} ({p.get('tracknet_backend') or '-'}, {p.get('device') or '-'})")
-    print(f"bounce        : {p.get('bounce_method')}")
+    print(f"bounce        : {p.get('bounce_method')} | mode {p.get('game_mode')}")
     court = p.get("court") or {}
     extra = ""
     if court.get("frames_tried"):
