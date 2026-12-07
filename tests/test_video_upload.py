@@ -142,10 +142,18 @@ class VideoUploadTests(unittest.TestCase):
         released = []
         real_capture = cv2.VideoCapture
 
-        class TrackedCapture(real_capture):
+        class TrackedCapture:
+            """Pembungkus (bukan subclass): subclass cv2.VideoCapture bisa bikin segfault di OpenCV 5."""
+
+            def __init__(self, *args, **kwargs):
+                self._cap = real_capture(*args, **kwargs)
+
             def release(self):
                 released.append(True)
-                super().release()
+                self._cap.release()
+
+            def __getattr__(self, name):
+                return getattr(self._cap, name)
 
         with patch.object(vs_mod.cv2, "VideoCapture", TrackedCapture), self.use_detector(ExplodingDetector()):
             with self.assertRaises(RuntimeError):
