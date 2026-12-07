@@ -12,6 +12,7 @@ Jalankan dari root project dengan venv aktif.
 | `eval_tracknet.py` | Ukur precision/recall/F1 deteksi bola + deteksi bounce di dataset TrackNet (label posisi bola & status bounce/pukulan). Bisa bandingin detector `repo`, `yolo1280`, `yolo_only`, `hsv_only`, `tracknet` dan metode bounce `repo`, `catboost`. |
 | `check_video_service.py` | Jalankan `video_service.process_video` (kode yang sama dengan endpoint upload) di 1 klip TrackNet berlabel, lalu bandingin bounce-nya dengan label. |
 | `bench_tracknet.py` | Ukur kecepatan + akurasi tiap backend TrackNet (`torch`, `openvino`, `openvino_int8`, `openvino_bf16`) di mesin ini, lalu kasih rekomendasi `TRACKNET_BACKEND` buat `.env`. Model INT8 dibuat otomatis (kalibrasi pakai klip lain). Butuh `pip install openvino nncf "numpy<2"`. |
+| `train_bounce_catboost.py` | Latih ulang model bounce CatBoost **cuma pakai game split train** (fitur & grid sama dengan training asli), lalu bandingin dengan model pretrained di game4 (validation) dan game2/game5 (test). Baca `Label.csv` langsung dari `Dataset.zip`. Posisi TrackNet diambil dari `eval_output/frames_tracknet.csv`, jadi TrackNet nggak perlu dijalankan ulang. Model pretrained nggak ditimpa. |
 | `test_court.py` | Deteksi 14 titik lapangan otomatis (TennisCourtDetector) + homography. Ngeluarin `calibration_corners` yang bisa langsung dipakai `POST /api/v1/analysis/analyze`. Bisa juga ngukur akurasi di dataset court keypoints. |
 
 ## Contoh
@@ -23,6 +24,8 @@ python tools\eval_tracknet.py "C:\path\TrackNet\game1" --max-clips 2 --detectors
 
 # split uji proyek (game2 + game5, dari datasets/prepared/tracknet_splits.json), semua klip
 python tools\eval_tracknet.py "C:\path\TrackNet" --split test --max-clips 0 --detectors tracknet --bounce repo,catboost --tracknet-backend openvino
+
+python tools\train_bounce_catboost.py "C:\path\Dataset.zip"
 
 python tools\test_court.py "C:\path\TrackNet\game1\Clip1"
 python tools\test_court.py --dataset datasets\court_keypoints --max-images 50
@@ -41,7 +44,7 @@ Output (`debug_output/`, `eval_output/`, `court_output/`) jangan di-commit.
 
 Hasil lengkap game2 + game5 (23 klip, 4.186 frame, 112 bounce) ada di
 [tasks/report/02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md): TrackNet F1 97,8% (precision 98,6%), CatBoost bounce 110/112,
-heuristik bounce repo F1 45,1% walaupun dikasih posisi sempurna. Angka game1 di bawah disimpan sebagai riwayat.
+heuristik bounce repo F1 45,1% walaupun dikasih posisi sempurna. CatBoost yang dilatih ulang tanpa game uji (`train_bounce_catboost.py`): F1 85,0% (posisi label) / 81,2% (posisi TrackNet), angka yang nggak bocor. Angka game1 di bawah disimpan sebagai riwayat.
 
 ## Hasil sementara (3 Des 2026)
 
