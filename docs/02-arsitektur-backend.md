@@ -31,7 +31,7 @@ Arahan pengguna pada **4 Desember 2026** membagi pengerjaan menjadi dua jalur:
 
 | Jalur | Penanggung jawab | Bagian utama |
 | --- | --- | --- |
-| Video rekaman/upload | Prima Pratama | `app/api/analysis.py`, `app/services/video_service.py`, alur upload/pemrosesan/hasil |
+| Video rekaman/upload | Prima Pratama | `app/api/analysis.py`, `app/services/video_service.py`, `app/services/job_service.py`, alur upload/pemrosesan/hasil |
 | Live streaming saat permainan berlangsung | Rizky Chandra | `app/api/live.py`, `app/services/live_service.py`, `app/streaming/`, integrasi kamera dan telemetry live |
 | Integrasi bersama | Prima Pratama dan Rizky Chandra | `app/vision/`, schema hasil, konfigurasi/model/dataset, router aplikasi, dan penyimpanan hasil yang digunakan kedua jalur |
 
@@ -50,9 +50,11 @@ Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak men
 | [app/api/router.py](../app/api/router.py) | Prefix `/api/v1`, health, router analysis/live |
 | [app/api/analysis.py](../app/api/analysis.py) | Upload, hasil berdasarkan ID, dan contoh respons |
 | [app/api/live.py](../app/api/live.py) | Kalibrasi, daftar sesi, WebRTC offer, WebSocket |
-| [app/services/video_service.py](../app/services/video_service.py) | Decode video, tracking, batch bounce, ringkasan, penyimpanan |
+| [app/services/video_service.py](../app/services/video_service.py) | Decode video, kalibrasi court, deteksi bola TrackNet/YOLO, bounce CatBoost/heuristik, ringkasan, metadata `pipeline`, penyimpanan |
+| [app/services/job_service.py](../app/services/job_service.py) | Job upload di background (`ThreadPoolExecutor`), status, progres, ETA |
 | [app/services/live_service.py](../app/services/live_service.py) | Decode JPEG, frame counter, trajectory terbaru, telemetry |
-| [app/services/analysis_service.py](../app/services/analysis_service.py) | Cache hasil dan baca/tulis JSON |
+| [app/services/analysis_service.py](../app/services/analysis_service.py) | Cache hasil, baca/tulis JSON atomik, validasi ID, daftar hasil |
+| [app/vision/tracknet_detector.py](../app/vision/tracknet_detector.py), [bounce_catboost.py](../app/vision/bounce_catboost.py), [court_detector.py](../app/vision/court_detector.py) | Model jalur upload: TrackNet (torch/OpenVINO), CatBoost bounce, deteksi 14 keypoint court |
 | [app/vision/pipeline.py](../app/vision/pipeline.py) | Orkestrasi analisis frame live |
 | [app/streaming/session_manager.py](../app/streaming/session_manager.py) | Metadata sesi dalam memori |
 | [app/streaming/webrtc.py](../app/streaming/webrtc.py) | Peer connection dan negosiasi SDP; belum membaca track video |
@@ -71,9 +73,9 @@ Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak men
 
 ## Penyimpanan dan lifecycle
 
-- Upload disimpan sebagai `data/uploads/<uuid>.<ext>`. UUID file upload berbeda dari `video_id` hasil yang dibuat service. Nama asli upload belum dipertahankan pada respons.
+- Upload disimpan sebagai `data/uploads/<uuid>.<ext>`. UUID file upload dipakai sebagai `job_id` dan `video_id` hasil. Nama asli upload ada di `pipeline.original_filename`. File upload dihapus setelah job selesai/gagal kecuali `KEEP_UPLOADS=true`.
 - Hasil video disimpan di `data/results/<video_id>.json` dan cache proses. Hasil yang hanya ada di memori hilang saat restart; file JSON dapat dibaca ulang jika penulisannya berhasil.
-- Kegagalan penulisan JSON hanya dicetak, sementara respons dapat tetap dianggap berhasil. Belum ada transaksi, indeks daftar hasil, atau kebijakan retensi.
+- JSON hasil ditulis atomik (file sementara lalu `os.replace`). Kegagalan simpan diteruskan sehingga job menjadi `failed`. Daftar hasil dibaca dari isi `RESULTS_DIR`; belum ada database, indeks, atau kebijakan retensi. Status job hanya di memori proses.
 - Sesi live dan peer connection disimpan dalam memori proses. `close_session` menandai sesi tidak aktif; bukan menghapus seluruh state.
 - `LiveService` adalah singleton pengelola registry, tetapi setiap koneksi memiliki `LiveStreamState` dan `VisionPipeline` sendiri. State aktif dibuang saat disconnect, idle 60 detik, atau shutdown. Model detector saat ini dibuat bersama pipeline sesi; biaya memori dan throughput beberapa pipeline perlu diukur pada V02/V03.
 - Inisialisasi service/pipeline terjadi melalui import modul dan dapat memuat YOLO. Saat bobot lokal tidak ditemukan, library dapat mencoba mengambil model default.

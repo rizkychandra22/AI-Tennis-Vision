@@ -30,10 +30,13 @@ Frontend berada di repository saudara `App-Tennis-Vision`, memakai React, TypeSc
 
 | Aset | Status |
 | --- | --- |
-| `models/yolov8n.pt` | Tersedia; nama model default runtime, deteksi menggunakan kelas 32 |
-| `models/tracknet.pt` | Tersedia; belum dipakai `BallDetector` atau `BallTracker` runtime |
-| `models/ctb_regr_bounce.cbm` | Tersedia; belum dipakai `BounceDetector` runtime |
-| Court keypoint detector | Dataset tersedia; bobot detektor court belum tercatat dalam folder `models/` yang diperiksa |
+| `models/yolov8n.pt` | Tersedia; model live dan fallback upload, deteksi menggunakan kelas 32 |
+| `models/tracknet.pt` | Detector bola jalur upload (`VIDEO_DETECTOR=tracknet`); live belum memakainya |
+| `models/ctb_regr_bounce.cbm` | Model pantulan jalur upload (`VIDEO_BOUNCE=catboost`) |
+| `models/court_model.pt` | Deteksi 14 keypoint court untuk kalibrasi otomatis upload (TennisCourtDetector pretrained) |
+| `models/tracknet_ov_*.xml/.bin` | Dibuat lokal untuk backend OpenVINO (FP32 otomatis, INT8 lewat `tools/bench_tracknet.py`) |
+
+Bobot tidak di-commit. Sumber unduhan dan SHA-256 bobot yang diuji ada di [laporan 02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md). Bila bobot TrackNet, CatBoost, atau court tidak ada, upload tetap berjalan dengan fallback dan mencatat peringatan di `pipeline.warnings`.
 
 Kode eksperimen ada di [datasets/tracknet](../datasets/tracknet/README.md). Requirements repository tersebut memuat pin lama seperti torch 1.5.0 dan NumPy 1.19.5, berbeda dari environment backend. Script bounce juga mengimpor pandas, scikit-learn, CatBoost, dan tqdm. Jangan menganggap semua dependency eksperimen sudah tercakup oleh requirements backend; kompatibilitasnya masuk task M01.
 
@@ -61,8 +64,21 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `RESULTS_DIR` | `data/results` | JSON hasil |
 | `MODELS_DIR` | `models` | Bobot model lokal |
 | `YOLO_MODEL_NAME` | `yolov8n.pt` | Nama bobot default |
-| `BALL_CONF_THRESHOLD` | `0.20` | Threshold YOLO |
+| `BALL_CONF_THRESHOLD` | `0.35` | Threshold YOLO |
 | `TRACKER_BUFFER_SIZE` | `30` | Kapasitas riwayat tracker |
+| `VIDEO_DETECTOR` | `tracknet` | Detector bola upload: `tracknet` atau `yolo` |
+| `VIDEO_BOUNCE` | `catboost` | Metode pantulan upload: `catboost` atau `repo` (heuristik y) |
+| `TRACKNET_WEIGHTS` / `CATBOOST_BOUNCE_MODEL` / `COURT_WEIGHTS` | `models/tracknet.pt` / `models/ctb_regr_bounce.cbm` / `models/court_model.pt` | Path bobot jalur upload |
+| `TORCH_DEVICE` | `auto` | `auto`, `cpu`, atau `cuda` untuk TrackNet/court |
+| `TRACKNET_BACKEND` | `torch` | `torch`, `openvino` (≈1,8× lebih cepat di CPU uji, hasil identik), atau `openvino_int8` (≈5×, butuh `nncf`) |
+| `TRACKNET_INT8_MODEL` / `OPENVINO_PRECISION` | `models/tracknet_ov_int8.xml` / `f32` | Model INT8 dan presisi OpenVINO |
+| `VIDEO_TRAJECTORY_SAMPLE_MAX` | `300` | Maksimum titik `trajectory_sample` |
+| `VIDEO_SPEED_MIN_KMH` / `VIDEO_SPEED_MAX_KMH` | `5.0` / `260.0` | Kecepatan upload di luar rentang ini menjadi `null` |
+| `VIDEO_COURT_AUTO` | `True` | Deteksi court otomatis bila `calibration_corners` tidak dikirim |
+| `VIDEO_COURT_SAMPLES` / `VIDEO_COURT_MAX_JITTER_PX` / `VIDEO_COURT_REFINE` | `5` / `15.0` / `True` | Jumlah frame sampel, batas pergeseran pojok antar frame, dan refine garis |
+| `MAX_UPLOAD_MB` | `500` | Upload lebih besar ditolak dengan 413 |
+| `KEEP_UPLOADS` | `False` | `False` = file upload dihapus setelah job selesai/gagal |
+| `VIDEO_JOB_WORKERS` | `1` | Jumlah video yang diproses bersamaan |
 | `CORS_ORIGINS` | localhost, 127.0.0.1, string subdomain Vercel, dan `*` | Konfigurasi masih permisif; belum kebijakan deployment final |
 
 `.env` dibaca sebagai UTF-8 dan field tambahan diabaikan. Environment proses dapat menimpa `.env`. Gunakan boolean seperti `true`/`false` untuk `DEBUG`; nilai `release` pernah menyebabkan validasi settings gagal. Jangan menyimpan token atau isi `.env` dalam dokumentasi/commit.
@@ -85,4 +101,4 @@ Piksel memakai x ke kanan dan y ke bawah. Koordinat court berpusat pada net: x m
 
 Upload menggunakan timestamp relatif video `frame_idx / fps`. Live menggunakan waktu server `time.time()`, sementara estimasi kecepatannya masih mengasumsikan 30 FPS. Kedua arti timestamp ini belum diseragamkan.
 
-Rumus aktif: `speed_kmh = distance_on_court_plane / (frame_interval / fps) * 3.6`, kemudian dibatasi maksimum 280. Besaran ini perlu dibedakan dari kecepatan ruang bola di udara. Perbaikan dasar waktu dan definisi metrik ada pada B05 dan M04.
+Rumus aktif live: `speed_kmh = distance_on_court_plane / (frame_interval / fps) * 3.6`, kemudian dibatasi maksimum 280. Upload memakai rumus jarak yang sama antara titik bounce dan deteksi asli 1–3 frame sebelumnya (`instant_pre_bounce`, sementara); hasil di luar `VIDEO_SPEED_MIN_KMH`–`VIDEO_SPEED_MAX_KMH` menjadi `null`, bukan dibatasi. Besaran ini perlu dibedakan dari kecepatan ruang bola di udara. Perbaikan dasar waktu dan definisi metrik ada pada B05 dan M04.

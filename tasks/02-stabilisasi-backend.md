@@ -6,6 +6,8 @@
 
 Prioritas: P1. Dependensi: keputusan representasi nilai tidak tersedia pada API.
 
+Status: **sebagian**. Jalur upload (Prima Pratama, PR #2) tidak lagi memakai angka acak: `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` bernilai `null` bila tidak dapat dihitung, dan `total_shots` bernilai `null` karena deteksi pukulan belum ada. Batas yang tersisa: [pipeline.py](../app/vision/pipeline.py) jalur live masih memakai `np.random.uniform`; kecepatan di bawah `VIDEO_SPEED_MIN_KMH` (5 km/jam) pada upload juga menjadi `null`, sehingga kecepatan rendah yang valid belum dibedakan; uji skenario terkontrol belum ada.
+
 - [ ] Hapus fallback `np.random.uniform` pada [video_service.py](../app/services/video_service.py) dan [pipeline.py](../app/vision/pipeline.py).
 - [ ] Bedakan kecepatan rendah yang valid dari estimasi yang tidak dapat dihitung.
 - [ ] Perbarui schema/ringkasan agar data tidak tersedia tidak menghasilkan statistik palsu.
@@ -17,6 +19,8 @@ Kriteria selesai: jalur produksi tidak menghasilkan pengukuran acak; keluaran de
 
 Prioritas: P1. Dependensi: tidak ada.
 
+Status: **terbuka untuk live**. Evaluasi menemukan extrapolasi tanpa batas: pada game5/Clip15 posisi palsu berlanjut 39 frame sampai y = −59 px ([laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md)). Jalur upload sejak PR #5 tidak lagi memakai `BallTracker`; lintasan hanya berisi deteksi asli (`pipeline.gap_fill`), diuji oleh `test_trajectory_contains_only_real_detections` pada [test_video_upload.py](../tests/test_video_upload.py). Jalur live masih memakai `BallTracker`, sehingga butir di bawah belum dicentang.
+
 - [ ] Simpan frame/timestamp deteksi nyata terakhir secara terpisah dari titik prediksi.
 - [ ] Hentikan extrapolation setelah batas yang ditetapkan dan tandai sumber posisi.
 - [ ] Uji dua deteksi diikuti kehilangan panjang, frame gap, dan deteksi kembali.
@@ -26,6 +30,8 @@ Kriteria selesai: [BallTracker](../app/vision/ball_tracker.py) tidak meneruskan 
 ## B03 — Validasi kalibrasi dan kualitas pemetaan
 
 Prioritas: P1. Dependensi: konvensi empat sudut yang sudah ada di `CourtModel`. Perluasan mode diselaraskan dengan M03; penolakan geometri degenerat dapat dikerjakan sekarang.
+
+Status: **sebagian (upload)**. Upload menolak `calibration_corners` yang bukan JSON empat titik dengan HTTP 400. Tanpa titik manual, upload mencoba deteksi court otomatis; bila gagal, `pipeline.calibration` bernilai `default_perspective` dan ada peringatan. Penolakan geometri degenerat dan jalur live belum dikerjakan.
 
 - [ ] Tolak titik duplikat, kolinear, nilai nonfinite, serta homografi kosong/singular.
 - [ ] Bedakan kalibrasi manual valid dari perspektif default yang hanya perkiraan.
@@ -62,10 +68,12 @@ Kriteria selesai: gerak yang sama tidak menghasilkan kecepatan berbeda hanya kar
 
 Prioritas: P1. Dependensi: keputusan batas produk/akses pada V01. Implementasi riwayat I04 menggunakan kebijakan tersebut setelah validasi dasar tersedia.
 
+Status: **sebagian**. Upload menolak JSON sudut yang salah (400) dan file di atas `MAX_UPLOAD_MB` (413, default 500 MB). Validasi konten/durasi media, frame WebSocket, CORS, dan uji video rusak belum dikerjakan.
+
 - [ ] Validasi konten media, ukuran/durasi yang diterima, JSON sudut, dan frame WebSocket.
-- [ ] Validasi ID hasil sebelum menyusun path serta pertahankan path di direktori penyimpanan.
+- [x] Validasi ID hasil sebelum menyusun path serta pertahankan path di direktori penyimpanan. Bukti: `_SAFE_ID` pada [analysis_service.py](../app/services/analysis_service.py) untuk baca dan simpan; `test_save_rejects_unsafe_video_id`.
 - [ ] Tetapkan origin CORS dan akses endpoint sesuai deployment yang dipilih.
-- [ ] Pastikan capture/file handle dilepas saat berhasil maupun gagal; tetapkan cleanup input sementara.
+- [x] Pastikan capture/file handle dilepas saat berhasil maupun gagal; tetapkan cleanup input sementara. Lingkup: jalur upload. `VideoCapture` dilepas di `finally` pada `video_service.py` dan `court_detector.py` (PR #5); file upload dihapus setelah job selesai/gagal kecuali `KEEP_UPLOADS=true`. Bukti: `test_capture_released_when_detector_fails`.
 - [ ] Uji video rusak, payload salah, permintaan berlebih sesuai batas yang disepakati, dan kegagalan decode.
 
 Kriteria selesai: input ditolak dengan alasan terstruktur dan tidak meninggalkan resource/file sementara tanpa kebijakan.
@@ -74,10 +82,12 @@ Kriteria selesai: input ditolak dengan alasan terstruktur dan tidak meninggalkan
 
 Prioritas: P1. Dependensi: keputusan persistensi dasar pada V01. Perbaikan penulisan JSON dapat dilakukan sebelum perluasan riwayat I04.
 
-- [ ] Propagasikan kegagalan simpan; jangan hanya mencetak error lalu mengklaim hasil tersimpan.
-- [ ] Gunakan penulisan yang tidak meninggalkan JSON setengah jadi.
-- [ ] Simpan nama asli input, hubungan ID upload/analisis, serta metadata model/kalibrasi.
-- [ ] Uji disk gagal ditulis, JSON rusak, dan pembacaan ulang setelah restart.
+Penanggung jawab: **Prima Pratama** untuk hasil upload. Status: **selesai untuk hasil upload** (PR #2 dan #5). Jalur live belum menyimpan hasil. Status job masih disimpan di memori proses dan hilang saat restart; hasil JSON yang sudah tersimpan tetap terbaca.
+
+- [x] Propagasikan kegagalan simpan; jangan hanya mencetak error lalu mengklaim hasil tersimpan. Gagal simpan menjadi exception, job berstatus `failed`, dan hasil tidak masuk cache.
+- [x] Gunakan penulisan yang tidak meninggalkan JSON setengah jadi. File sementara lalu `os.replace`.
+- [x] Simpan nama asli input, hubungan ID upload/analisis, serta metadata model/kalibrasi. `job_id` = `video_id` = UUID file upload; `pipeline.original_filename`, `detector`, `tracknet_backend`, `bounce_method`, `calibration`, `court`, `created_at`.
+- [x] Uji disk gagal ditulis, JSON rusak, dan pembacaan ulang setelah restart. Bukti: [test_video_upload.py](../tests/test_video_upload.py); restart disimulasikan dengan mengosongkan cache.
 
 Kriteria selesai: status tersimpan sesuai kenyataan dan hasil dapat ditelusuri ke sumbernya.
 
