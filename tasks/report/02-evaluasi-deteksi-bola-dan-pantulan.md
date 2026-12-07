@@ -8,7 +8,7 @@ Ruang lingkup: pengukuran model pretrained yang dipakai jalur upload. Tidak ada 
 
 TrackNet pretrained dan model pantulan CatBoost bekerja jauh lebih baik daripada baseline repository pada split uji proyek (game2 dan game5). Namun, bobot pretrained tersebut dilatih dengan pengacakan frame dari **seluruh** game dataset TrackNet, termasuk game2 dan game5. Karena itu, angka bobot pretrained adalah bukti bahwa integrasi berjalan benar dan merupakan batas atas, **bukan** bukti generalisasi ke video baru.
 
-Untuk pantulan, kebocoran ini sudah diukur. CatBoost yang dilatih ulang hanya pada game split `train` mencapai F1 85,0% pada game2/game5 dengan posisi label, dan 81,2% dengan posisi TrackNet. Model pretrained yang bocor mencapai 96,1% dan 94,0% pada data yang sama. Untuk TrackNet, angka tanpa kebocoran belum ada.
+Untuk pantulan, kebocoran ini sudah diukur. CatBoost yang dilatih ulang hanya pada game split `train`, dengan threshold yang dipilih pada game validation, mencapai F1 87,6% pada game2/game5 dengan posisi label dan 83,4% dengan posisi TrackNet. Model pretrained yang bocor mencapai 96,1% dan 94,0% pada data yang sama. Untuk TrackNet, angka tanpa kebocoran belum ada.
 
 Evaluasi juga menemukan bahwa `BallTracker` lama meneruskan extrapolasi tanpa batas saat bola hilang. Akibatnya muncul titik bola palsu, termasuk di luar layar. Jalur upload sudah tidak memakai extrapolasi tersebut sejak PR #5. Setelah perubahan itu, precision TrackNet naik dari 96,5% menjadi 98,6% dan tidak ada lagi posisi pada frame tanpa bola. Jalur live masih memakai `BallTracker` (B02).
 
@@ -26,7 +26,7 @@ Evaluasi juga menemukan bahwa `BallTracker` lama meneruskan extrapolasi tanpa ba
 Perintah:
 
 ```
-python tools\train_bounce_catboost.py <Dataset.zip atau folder TrackNet>
+python tools\train_bounce_catboost.py <Dataset.zip atau folder TrackNet> --tune-threshold
 python tools\eval_tracknet.py <folder TrackNet> --split test --max-clips 0 --detectors repo,tracknet --bounce repo,catboost --tracknet-backend openvino --tracker repo
 python tools\eval_tracknet.py <folder TrackNet> --split test --max-clips 0 --detectors tracknet --bounce repo,catboost --tracknet-backend openvino
 ```
@@ -121,16 +121,26 @@ Penilaian memakai `CatBoostBounceDetector` dari backend (smoothing dan threshold
 | Dilatih ulang (`train` saja) | validation | label | 48 / 54 | 82,8% | 88,9% | 85,7% | 4 |
 | Dilatih ulang (`train` saja) | test | label | 88 / 112 | 92,6% | 78,6% | 85,0% | 2 |
 | Dilatih ulang (`train` saja) | test | TrackNet | 84 / 112 | 88,4% | 75,0% | 81,2% | 5 |
+| Dilatih ulang, threshold 0,35 | validation | label | 51 / 54 | 81,0% | 94,4% | 87,2% | 6 |
+| Dilatih ulang, threshold 0,35 | test | label | 95 / 112 | 90,5% | 84,8% | **87,6%** | 4 |
+| Dilatih ulang, threshold 0,35 | test | TrackNet | 93 / 112 | 83,8% | 83,0% | **83,4%** | 8 |
+
+Threshold 0,35 dipilih dari F1 tertinggi pada game4 (opsi `--tune-threshold`, rentang 0,20–0,70, posisi label). Game uji tidak dipakai untuk memilih. Hasil validation per threshold:
+
+| Threshold | 0,30 | 0,35 | 0,40 | 0,45 | 0,50 |
+| --- | --- | --- | --- | --- | --- |
+| F1 game4 | 86,0% | 87,2% | 86,7% | 85,7% | 81,9% |
 
 Catatan:
 
-- Penurunan terutama ada pada recall (98,2% → 78,6%). Precision hampir sama.
-- Threshold 0,45 belum disetel untuk model baru. Penyetelan yang sah dilakukan pada game4 (validation), bukan pada game uji.
+- Dengan threshold 0,45, penurunan terutama ada pada recall (98,2% → 78,6%), sementara precision hampir sama. Threshold 0,35 menaikkan recall uji menjadi 84,8% dengan precision turun menjadi 90,5%.
+- Game4 hanya berisi 54 pantulan dan F1 pada 0,30–0,45 berbeda kurang dari 1,5 poin. Pilihan threshold ini belum stabil.
+- Angka validation pada baris threshold 0,35 optimistis karena dipakai untuk memilih.
 - Baris TrackNet pada model baru tetap memakai posisi TrackNet pretrained yang bocor.
 - Heuristik puncak y tetap jauh di bawah (F1 45,1% dengan posisi label).
 - Jalur upload tetap memakai model pretrained. Model itu dilatih dengan data lebih banyak; yang bocor adalah angka evaluasinya, bukan berarti modelnya lebih buruk. Angka 85,0%/81,2% adalah perkiraan jujur untuk pendekatan ini pada video siaran sejenis dataset TrackNet. Kinerja pada video kamera HP tetap belum diketahui.
 
-Model hasil training (`models/ctb_bounce_split_train.cbm`, SHA-256 `bd3c97408f35e32b77937e66468a7c5829fdcb45d5d406d4702d22b26f605a1d`) tidak di-commit. Model dapat dibuat ulang dengan script yang sama.
+Model hasil training (`models/ctb_bounce_split_train.cbm`) tidak di-commit. Dua run dengan seed yang sama menghasilkan parameter dan seluruh angka evaluasi yang sama persis. Hash file berbeda (`bd3c9740…` dan `2473fe0e…`) karena CatBoost menyimpan ID unik per model, sehingga keterulangan diperiksa dari prediksi, bukan hash file.
 
 ## Temuan
 
@@ -172,7 +182,7 @@ Pada evaluasi panjang, fps turun dari sekitar 1,0 menjadi 0,3 saat laptop thrott
 
 ## Tindak lanjut yang disarankan
 
-1. Setel threshold model pantulan yang dilatih ulang pada game4, lalu laporkan ulang pada game2/game5. Pertimbangkan juga melatih model akhir dengan train + validation.
+1. Bila model pantulan yang dilatih ulang akan dipakai, latih model akhir dengan game train + validation dan threshold 0,35, lalu bandingkan dengan model pretrained pada video kamera HP.
 2. Uji pada video kamera HP berlabel (V03). Ini satu-satunya cara menilai TrackNet pretrained tanpa melatih ulang. Melatih ulang TrackNet per game membutuhkan GPU.
 3. Perbaiki `BallTracker` pada jalur live (B02), atau samakan pendekatannya dengan jalur upload pada B08.
 4. Tetapkan definisi kecepatan (M04) sebelum angka kecepatan dipakai sebagai klaim.

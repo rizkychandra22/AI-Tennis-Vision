@@ -44,7 +44,7 @@ Output (`debug_output/`, `eval_output/`, `court_output/`) jangan di-commit.
 
 Hasil lengkap game2 + game5 (23 klip, 4.186 frame, 112 bounce) ada di
 [tasks/report/02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md): TrackNet F1 97,8% (precision 98,6%), CatBoost bounce 110/112,
-heuristik bounce repo F1 45,1% walaupun dikasih posisi sempurna. CatBoost yang dilatih ulang tanpa game uji (`train_bounce_catboost.py`): F1 85,0% (posisi label) / 81,2% (posisi TrackNet), angka yang nggak bocor. Angka game1 di bawah disimpan sebagai riwayat.
+heuristik bounce repo F1 45,1% walaupun dikasih posisi sempurna. CatBoost yang dilatih ulang tanpa game uji (`train_bounce_catboost.py --tune-threshold`, threshold 0,35 dipilih di game4): F1 87,6% (posisi label) / 83,4% (posisi TrackNet), angka yang nggak bocor. Angka game1 di bawah disimpan sebagai riwayat.
 
 ## Hasil sementara (3 Des 2026)
 
