@@ -25,6 +25,8 @@ class BounceEvent(BaseModel):
     speed_kmh: Optional[float] = None  # null = nggak bisa dihitung (bukan 0, bukan angka karangan)
     is_in: Optional[bool] = None
     distance_to_line_cm: Optional[float] = None
+    # Frame pukulan yang dipakai buat speed rata-rata (pukulan -> mantul). null = speed nggak dari pukulan.
+    hit_frame_idx: Optional[int] = None
     bounce_index: int
 
 

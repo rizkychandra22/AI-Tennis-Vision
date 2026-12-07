@@ -12,6 +12,7 @@ import numpy as np
 
 from app.core.config import settings
 from app.vision.court import CourtModel
+from app.vision.hit_speed import speed_for_pair
 from app.vision.ball_detector import BallDetector
 from app.vision.bounce_detector import BounceDetector
 from app.vision.in_out_classifier import InOutClassifier
@@ -141,6 +142,62 @@ class VideoService:
             return str(uuid.UUID(stem))  # API menyimpan upload sebagai <uuid>.<ext>
         except ValueError:
             return str(uuid.uuid4())
+
+    @staticmethod
+    def _detect_hits(track: Track) -> List[Tuple[int, float, float]]:
+        """Momen pukulan dari lintasan bola (CatBoost, dilatih di game split train)."""
+        from app.vision.bounce_catboost import CatBoostBounceDetector
+        det = CatBoostBounceDetector(settings.VIDEO_HIT_MODEL, threshold=settings.VIDEO_HIT_THRESHOLD)
+        return det.detect(track)
+
+    @staticmethod
+    def _make_person_detector():
+        from app.vision.hit_speed import PersonDetector
+        return PersonDetector(settings.MODELS_DIR, settings.YOLO_MODEL_NAME, settings.VIDEO_PERSON_CONF,
+                              settings.VIDEO_PERSON_IMGSZ)
+
+    def _hits_for_bounces(self, cap, track: Track, bounce_frames: List[int], fps: float,
+                          warnings: List[str]):
+        """Pasangkan tiap mantul dengan pukulan sebelumnya + kaki pemain yang mukul.
+        Return (dict bounce_frame -> (hit_frame, (kaki_x, kaki_y)), info) atau (None, info) kalau metode ini
+        nggak bisa jalan (model pukulan / deteksi orang nggak ada atau error) -> pemanggil pakai cara lama.
+        Error di sini nggak boleh bikin seluruh analisis gagal (IN/OUT tetap harus keluar)."""
+        info = {"hits_detected": 0, "hits_paired": 0, "hits_with_player": 0}
+        try:
+            return self._match_hits(cap, track, bounce_frames, fps, info), info
+        except Exception as e:
+            msg = (f"Speed rata-rata pukulan->mantul tidak bisa dipakai ({type(e).__name__}: {e}); "
+                   f"pakai cara lama (instant_pre_bounce)")
+            warnings.append(msg)
+            logger.warning(msg)
+            return None, {"hits_detected": 0, "hits_paired": 0, "hits_with_player": 0}
+
+    def _match_hits(self, cap, track: Track, bounce_frames: List[int], fps: float, info: Dict[str, int]):
+        from app.vision.hit_speed import ball_window, choose_hit, feet_point, hit_candidates
+        hits = self._detect_hits(track)
+        persons = self._make_person_detector()
+        hit_frames = sorted({int(f) for f, _, _ in hits})
+        info["hits_detected"] = len(hit_frames)
+        cands = hit_candidates(hit_frames, bounce_frames, fps,
+                               settings.VIDEO_HIT_MIN_FLIGHT_S, settings.VIDEO_HIT_MAX_FLIGHT_S)
+        info["hits_paired"] = len(cands)
+        boxes_cache: Dict[int, list] = {}
+
+        def persons_at(f: int) -> list:
+            if f not in boxes_cache:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, f)
+                ok, frame = cap.read()
+                boxes_cache[f] = persons.detect(frame) if ok else []
+            return boxes_cache[f]
+
+        out = {}
+        for b_frame, hs in cands.items():
+            chosen = choose_hit(hs, persons_at, lambda f: ball_window(track, f))
+            if chosen is not None:  # nggak ada pemain di dekat bola -> pukulan palsu / nggak yakin -> speed null
+                h_frame, box = chosen
+                out[b_frame] = (h_frame, feet_point(box))
+        info["hits_with_player"] = len(out)
+        return out
 
     @staticmethod
     def _speed_kmh(court: CourtModel, track: Track, b_frame: int, bx: float, by: float,
@@ -291,15 +348,44 @@ class VideoService:
         t_stage = time.perf_counter()
         detected_bounces = bounce_fn(track, raw_trajectory)
         timings["bounce_detection"] = time.perf_counter() - t_stage
+
+        # ---------------- Speed: pukulan -> mantul ----------------
+        t_stage = time.perf_counter()
+        speed_method = (settings.VIDEO_SPEED_METHOD or "").lower()
+        hit_pairs, speed_info = None, {}
+        if not court_reliable:
+            speed_method = None  # tanpa kalibrasi valid nggak ada speed sama sekali
+        elif speed_method == "avg_hit_to_bounce":
+            hit_pairs, speed_info = self._hits_for_bounces(cap, track, [b[0] for b in detected_bounces], fps,
+                                                           warnings)
+            if hit_pairs is None:
+                speed_method = "instant_pre_bounce"
+        elif speed_method != "instant_pre_bounce":
+            warnings.append(f"VIDEO_SPEED_METHOD '{speed_method}' tidak dikenal; pakai instant_pre_bounce")
+            speed_method = "instant_pre_bounce"
+        timings["hit_speed"] = time.perf_counter() - t_stage
+
         t_stage = time.perf_counter()
         bounces: List[BounceEvent] = []
         for idx, (b_frame, px, py) in enumerate(sorted(detected_bounces)):
-            court_coord = is_in = dist_cm = speed = None
+            court_coord = is_in = dist_cm = speed = hit_frame = None
             if court_reliable:
                 cx, cy = court.pixel_to_court(px, py)
                 is_in, dist_cm = classifier.classify((cx, cy))
                 court_coord = Point2D(x=round(cx, 2), y=round(cy, 2))
-                speed = self._speed_kmh(court, track, b_frame, px, py, fps)
+                if speed_method == "avg_hit_to_bounce":
+                    pair = hit_pairs.get(b_frame)
+                    if pair is not None:
+                        h_frame, feet = pair
+                        speed, reason = speed_for_pair(court.pixel_to_court, feet, (px, py), b_frame - h_frame,
+                                                       fps, settings.VIDEO_SPEED_MIN_KMH,
+                                                       settings.VIDEO_SPEED_MAX_KMH)
+                        if speed is not None:
+                            hit_frame = h_frame
+                        else:
+                            speed_info[f"rejected_{reason}"] = speed_info.get(f"rejected_{reason}", 0) + 1
+                elif speed_method == "instant_pre_bounce":
+                    speed = self._speed_kmh(court, track, b_frame, px, py, fps)
             bounces.append(
                 BounceEvent(
                     bounce_index=idx + 1,
@@ -309,7 +395,8 @@ class VideoService:
                     court_coord=court_coord,
                     speed_kmh=speed,
                     is_in=is_in,
-                    distance_to_line_cm=dist_cm
+                    distance_to_line_cm=dist_cm,
+                    hit_frame_idx=hit_frame,
                 )
             )
 
@@ -358,7 +445,10 @@ class VideoService:
             "game_mode": game_mode,  # garis samping IN/OUT: singles | doubles
             "court_reliable": court_reliable,  # false -> court_coord, IN/OUT, speed = null
             "court": court_info,
-            "speed_method": "instant_pre_bounce (sementara, bisa meleset karena bola melayang)",
+            # avg_hit_to_bounce = jarak kaki pemain yang mukul -> titik mantul / waktu terbang (speed rata-rata);
+            # instant_pre_bounce = cara lama (1-3 frame sebelum mantul); null = kalibrasi nggak valid
+            "speed_method": speed_method,
+            "speed": {**speed_info, "bounces_with_speed": sum(1 for b in bounces if b.speed_kmh is not None)},
             "device": device,
             "frames_processed": n_frames,
             "frames_with_ball": len(tracked),

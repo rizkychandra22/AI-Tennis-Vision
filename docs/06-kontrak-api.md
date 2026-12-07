@@ -56,7 +56,7 @@ Sumber: [schemas/analysis.py](../app/schemas/analysis.py).
 | --- | --- |
 | `Point2D` | `x`, `y` sebagai float; satuan ditentukan field induk |
 | `TrajectoryPoint` | `frame_idx`, `timestamp`, `pixel`, `court` opsional, `confidence` |
-| `BounceEvent` | `bounce_index`, `frame_idx`, `timestamp`, `pixel_coord`, `court_coord`, `speed_kmh`, `is_in`, `distance_to_line_cm` |
+| `BounceEvent` | `bounce_index`, `frame_idx`, `timestamp`, `pixel_coord`, `court_coord`, `speed_kmh`, `is_in`, `distance_to_line_cm`, `hit_frame_idx` |
 | `AnalysisSummary` | `total_shots`, `total_bounces`, `in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, `avg_speed_kmh` |
 | `VideoAnalysisResponse` | `video_id`, `filename`, `fps`, `total_frames`, `duration_seconds`, `bounces`, `summary`, `trajectory_sample`, `pipeline` |
 | `AnalysisJobStatus` | `job_id`, `status`, `filename`, `created_at`, `started_at`, `finished_at`, `frames_done`, `total_frames`, `progress`, `eta_seconds`, `queue_position`, `error`, `result_url` |
@@ -67,7 +67,8 @@ Semantik yang perlu diperhatikan:
 - `filename` adalah nama file upload yang sudah diubah menjadi UUID. Nama asli ada di `pipeline.original_filename`. `job_id` sama dengan `video_id`.
 - Timestamp upload dinyatakan dalam detik relatif video dengan resolusi satu frame (`pipeline.timestamp_resolution_s`); gunakan `frame_idx` untuk mencocokkan ke video. Koordinat piksel dan court tidak mempunyai satuan yang sama; court memakai meter.
 - `trajectory_sample` hanya berisi frame yang bolanya terdeteksi, diambil merata sepanjang video hingga `VIDEO_TRAJECTORY_SAMPLE_MAX` titik (default 300). Frame tanpa deteksi tidak diisi tebakan.
-- `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` dapat `null` bila tidak dapat dihitung; `total_shots` saat ini `null` karena deteksi pukulan belum ada.
+- `speed_kmh`, `max_speed_kmh`, dan `avg_speed_kmh` dapat `null` bila tidak dapat dihitung. Pada upload dengan `pipeline.speed_method` = `avg_hit_to_bounce`, `speed_kmh` adalah kecepatan rata-rata dari kaki pemain yang memukul ke titik pantulan (bukan kecepatan lepas raket), dan `hit_frame_idx` adalah frame pukulan yang dipakai. Alasan nilai yang dibuang tercatat di `pipeline.speed`. Definisi dan evaluasi: [laporan 04](../tasks/report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md).
+- `total_shots` upload saat ini `null`: deteksi pukulan dipakai untuk kecepatan, tetapi belum cukup akurat untuk dihitung jumlahnya.
 - Bila kalibrasi lapangan tidak valid (`pipeline.calibration` = `default_perspective`, `pipeline.court_reliable` = `false`), `bounces[].court_coord`, `is_in`, `distance_to_line_cm`, `speed_kmh`, `trajectory_sample[].court`, serta `summary.in_count`, `out_count`, `in_percentage`, `max_speed_kmh`, dan `avg_speed_kmh` bernilai `null`. Client menampilkannya sebagai "tidak diketahui", bukan OUT atau 0. Jumlah pantulan dan posisi piksel tetap tersedia.
 - `pipeline.game_mode` mencatat garis samping yang dipakai IN/OUT (`singles` atau `doubles`). Servis belum dibedakan: pada `doubles`, bola servis yang jatuh di lorong ganda tetap dihitung IN.
 - `pipeline` mencatat detector, backend, metode bounce, kalibrasi, peringatan, dan waktu proses per tahap (`timings_s`). `fps` adalah frame rate video sumber; kecepatan proses ada di `pipeline.processing_fps`.
