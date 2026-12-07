@@ -1,0 +1,47 @@
+{
+  "review_date": "2026-12-03",
+  "scope": "ZIP CRC and structural annotation checks; visual annotation accuracy not evaluated",
+  "tracknet": {
+    "zip_crc_ok": true,
+    "first_bad_zip_entry": null,
+    "images": 19835,
+    "csv_files": 95,
+    "annotation_rows": 19835,
+    "unique_labeled_images": 19835,
+    "missing_images": [],
+    "images_without_labels": [],
+    "invalid_rows": [],
+    "visibility_counts": {
+      "1": 17632,
+      "2": 1392,
+      "0": 729,
+      "3": 82
+    },
+    "status_counts": {
+      "0": 18067,
+      "1": 516,
+      "2": 523,
+      "": 729
+    },
+    "expected_empty_coordinate_rows_visibility_zero": 729,
+    "schema_note": "For visibility=0, empty x/y/status is supported by the supplied gt_gen.py, which does not use coordinates for those frames."
+  },
+  "court_keypoints": {
+    "zip_crc_ok": true,
+    "first_bad_zip_entry": null,
+    "images": 8841,
+    "train_records": 6630,
+    "validation_records": 2211,
+    "keypoint_counts": {
+      "14": 8841
+    },
+    "missing_images": [],
+    "images_without_annotations": [],
+    "invalid_keypoints": [],
+    "duplicate_ids_within_split": {
+      "train": 0,
+      "val": 0
+    },
+    "train_validation_id_overlap": []
+  }
+}

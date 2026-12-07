@@ -1,52 +1,158 @@
-import os
-import shutil
-import uuid
 import json
-from fastapi import APIRouter, UploadFile, File, Form, HTTPException
-from typing import Optional
+import os
+import uuid
+from typing import List, Optional, Tuple
+
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+
 from app.core.config import settings
-from app.schemas.analysis import VideoAnalysisResponse, BounceEvent, AnalysisSummary, Point2D
-from app.services.video_service import video_service
+from app.schemas.analysis import (
+    AnalysisJobStatus,
+    AnalysisListItem,
+    AnalysisSummary,
+    BounceEvent,
+    Point2D,
+    VideoAnalysisResponse,
+)
 from app.services.analysis_service import analysis_service
+from app.services.job_service import job_service
+from app.services.video_service import video_service
 
 router = APIRouter()
 
+VIDEO_EXTS = (".mp4", ".mov", ".avi", ".mkv", ".webm")
 
-@router.post("/analyze", response_model=VideoAnalysisResponse)
-async def analyze_video(
+
+# ---------------------------------------------------------------------- #
+# Helper upload
+# ---------------------------------------------------------------------- #
+def _parse_corners(calibration_corners: Optional[str]) -> Optional[List[Tuple[float, float]]]:
+    """calibration_corners harus JSON 4 titik [[x,y],...]. Format salah -> 400 (bukan diam-diam diabaikan)."""
+    if not calibration_corners:
+        return None
+    try:
+        parsed = json.loads(calibration_corners)
+        if not (isinstance(parsed, list) and len(parsed) == 4):
+            raise ValueError("harus berisi tepat 4 titik")
+        return [(float(pt[0]), float(pt[1])) for pt in parsed]
+    except Exception as e:
+        raise HTTPException(
+            status_code=400,
+            detail=f"calibration_corners tidak valid ({e}). Format: [[x,y],[x,y],[x,y],[x,y]] "
+                   f"urutan kiri-jauh, kanan-jauh, kanan-dekat, kiri-dekat."
+        )
+
+
+def _save_upload(file: UploadFile) -> str:
+    """Simpan upload ke UPLOAD_DIR sebagai <uuid><ext>, dengan batas ukuran MAX_UPLOAD_MB."""
+    name = file.filename or ""
+    ext = os.path.splitext(name)[1].lower()
+    if ext not in VIDEO_EXTS:
+        raise HTTPException(status_code=400,
+                            detail=f"Format video tidak didukung. Pakai: {', '.join(VIDEO_EXTS)}")
+    path = os.path.join(settings.UPLOAD_DIR, f"{uuid.uuid4()}{ext}")
+    limit = settings.MAX_UPLOAD_MB * 1024 * 1024
+    written = 0
+    try:
+        with open(path, "wb") as out:
+            while True:
+                chunk = file.file.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > limit:
+                    raise HTTPException(status_code=413,
+                                        detail=f"Video terlalu besar (maks {settings.MAX_UPLOAD_MB} MB)")
+                out.write(chunk)
+    except BaseException:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+        raise
+    return path
+
+
+def _remove_upload(path: str):
+    if not settings.KEEP_UPLOADS:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+# ---------------------------------------------------------------------- #
+# Endpoint
+# ---------------------------------------------------------------------- #
+@router.post("/jobs", response_model=AnalysisJobStatus, status_code=202)
+def create_analysis_job(
     file: UploadFile = File(...),
     calibration_corners: Optional[str] = Form(None)
 ):
-    """Upload a tennis match video file (.mp4, .mov, .avi) for automated analysis.
-    Optional calibration_corners: JSON string of 4 corner points [[x,y], ...].
+    """Upload video, proses di BACKGROUND. Langsung balikin job_id (== video_id hasil nanti).
+    Cek progres di GET /analysis/jobs/{job_id}; kalau status "done", ambil hasil di result_url.
     """
-    if not file.filename.lower().endswith((".mp4", ".mov", ".avi", ".mkv", ".webm")):
-        raise HTTPException(
-            status_code=400,
-            detail="Unsupported video format. Please upload MP4, MOV, or AVI."
-        )
+    corners = _parse_corners(calibration_corners)
+    path = _save_upload(file)
+    return job_service.submit(path, file.filename, corners)
 
-    corners = None
-    if calibration_corners:
-        try:
-            parsed = json.loads(calibration_corners)
-            if isinstance(parsed, list) and len(parsed) == 4:
-                corners = [(float(pt[0]), float(pt[1])) for pt in parsed]
-        except Exception:
-            pass
 
-    file_id = str(uuid.uuid4())
-    ext = os.path.splitext(file.filename)[1]
-    temp_path = os.path.join(settings.UPLOAD_DIR, f"{file_id}{ext}")
+@router.get("/jobs/{job_id}", response_model=AnalysisJobStatus)
+def get_analysis_job(job_id: str):
+    """Status job: queued | processing | done | failed, plus progres (0-1) dan perkiraan sisa waktu."""
+    job = job_service.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail=f"Job {job_id} tidak ditemukan (atau server sudah restart).")
+    return job
 
+
+@router.get("/jobs", response_model=List[AnalysisJobStatus])
+def list_analysis_jobs(limit: int = Query(50, ge=1, le=500)):
+    """Daftar job sejak server terakhir jalan, terbaru dulu."""
+    return job_service.list(limit)
+
+
+@router.get("/results", response_model=List[AnalysisListItem])
+def list_analysis_results(limit: int = Query(50, ge=1, le=500)):
+    """Ringkasan semua hasil analisis yang tersimpan (buat halaman History), terbaru dulu."""
+    items = []
+    for r in analysis_service.list_results(limit):
+        pl = r.pipeline or {}
+        items.append(AnalysisListItem(
+            video_id=r.video_id,
+            filename=r.filename,
+            original_filename=pl.get("original_filename"),
+            created_at=pl.get("created_at"),
+            duration_seconds=r.duration_seconds,
+            total_bounces=r.summary.total_bounces,
+            in_count=r.summary.in_count,
+            out_count=r.summary.out_count,
+            in_percentage=r.summary.in_percentage,
+            max_speed_kmh=r.summary.max_speed_kmh,
+            detector=pl.get("detector"),
+            calibration=pl.get("calibration"),
+        ))
+    return items
+
+
+@router.post("/analyze", response_model=VideoAnalysisResponse)
+def analyze_video(
+    file: UploadFile = File(...),
+    calibration_corners: Optional[str] = Form(None)
+):
+    """Upload video dan TUNGGU sampai selesai (versi lama, tetap dipertahankan).
+    Untuk video yang agak panjang pakai POST /analysis/jobs, karena TrackNet di CPU lambat.
+    Endpoint ini sekarang `def` biasa -> jalan di threadpool, jadi server tetap responsif
+    (live streaming & request lain nggak ikut nunggu).
+    """
+    corners = _parse_corners(calibration_corners)
+    path = _save_upload(file)
     try:
-        with open(temp_path, "wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
-
-        result = video_service.process_video(temp_path, custom_corners=corners)
-        return result
+        return video_service.process_video(path, custom_corners=corners, original_filename=file.filename)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Analysis failed: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Analysis failed: {type(e).__name__}: {e}")
+    finally:
+        _remove_upload(path)
 
 
 @router.get("/result/{video_id}", response_model=VideoAnalysisResponse)

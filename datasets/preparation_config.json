@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "seed": 42,
+  "split_ratios": {"train": 0.7, "validation": 0.15, "test": 0.15},
+  "image_workers": 4,
+  "video_workers": 2,
+  "tracknet": {
+    "fps_from_source_document": 30.0,
+    "timestamp_basis": "frame index / source-documented FPS; original capture PTS unavailable",
+    "temporal_order": ["current", "previous", "previous_previous"],
+    "color_order": "BGR",
+    "input_size_wh": [640, 360],
+    "normalization": "float32 / 255; CHW",
+    "visibility": {"0": "outside_image", "1": "clearly_identifiable", "2": "hard_to_identify", "3": "occluded"},
+    "trajectory_status": {"0": "flying", "1": "hit", "2": "bounce"},
+    "label_source": "tracknet/raw_data/Dataset/Readme.docx",
+    "point_semantics": "latest position of the ball trace when motion-blurred; not a bounding box"
+  },
+  "court_keypoints": {
+    "grouping": "source video ID before the final underscore and frame number",
+    "reviewed_group_links": [["8iUbr7o5v2w", "zVPe83ohIf4"]],
+    "reviewed_group_link_evidence": "Visual review of frames 1800 and 2000: same Zverev/Gasquet scoreboard, Montreal camera and rally; keep both source videos together.",
+    "keypoint_order": ["far_doubles_left", "far_doubles_right", "near_doubles_left", "near_doubles_right", "far_singles_left", "near_singles_left", "far_singles_right", "near_singles_right", "far_service_left", "far_service_right", "near_service_left", "near_service_right", "far_service_center", "near_service_center"],
+    "runtime_singles_corner_indices": [4, 6, 7, 5],
+    "doubles_corner_indices_clockwise": [0, 1, 3, 2],
+    "reference_url": "https://github.com/yastrebksv/TennisCourtDetector/blob/main/court_reference.py",
+    "point_normalization": "x / actual image width, y / actual image height; never clamp annotations"
+  },
+  "mendeley": {
+    "split": "test",
+    "usage": "held-out landing-distance evaluation candidate, not a balanced IN/OUT training set",
+    "pairing": "source folder category + numeric shot index; both views always share one sample",
+    "coordinate_system": "meters to closest doubles sideline and baseline; not centered court XY",
+    "contact_frame_labels_available": false,
+    "reference_speed_available": false,
+    "synchronization_policy": "metadata agreement does not establish visual contact synchronization"
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "source_url": "https://data.mendeley.com/datasets/75m8vz7jr2/4",
+  "doi": "10.17632/75m8vz7jr2.4",
+  "version": 4,
+  "license_as_declared_by_source": "CC BY 4.0",
+  "status": "downloaded_verified",
+  "selected_shots": "all",
+  "dataset_expected_files": 476,
+  "expected_files": 476,
+  "expected_bytes": 2601104000,
+  "verified_files": 476,
+  "verified_bytes": 2601104000,
+  "errors": [],
+  "validation_scope": "File sizes and official SHA-256 for every file; video decoding and annotation accuracy not evaluated",
+  "updated_at_utc": "2026-12-03T08:00:02.191296+00:00",
+  "selected_scope_complete": true,
+  "annotations": [
+    {
+      "path": "Indoor Field - Crosscourt Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 99,
+      "negative_distance_records": 5,
+      "source_sha256": "afba12cef98cfa8f76fb516055caa142bc3fcb4f20d9ac8cd3288efe6cc466ee"
+    },
+    {
+      "path": "Indoor Field - Straight Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 99,
+      "negative_distance_records": 0,
+      "source_sha256": "6ea7649134718c692f31aacf55095e1797aec673b2905a7e1215aae21ba3b53d"
+    },
+    {
+      "path": "Outdoor Field - Straight Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 18,
+      "negative_distance_records": 0,
+      "source_sha256": "2d4d4b4e16be6ce6f8f9ba4046434847b0cf4b1e2a0e199f253d21fca17e3e17"
+    },
+    {
+      "path": "Outdoot Field - Crosscourt Shot.csv",
+      "header": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "records": 20,
+      "negative_distance_records": 0,
+      "source_sha256": "ce085aed73d935ab75188f4834646c24af7dad6328d09cdda36c15dae586c30b"
+    }
+  ],
+  "file_counts": {
+    ".csv": 4,
+    ".mp4": 472
+  },
+  "dataset_verified_files": 476,
+  "dataset_verified_bytes": 2601104000,
+  "pending_files": []
+}

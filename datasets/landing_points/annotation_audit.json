@@ -1,0 +1,70 @@
+{
+  "source_version": 4,
+  "scope": "CSV content and source-manifest pairing; not video decoding or visual annotation correctness",
+  "groups": [
+    {
+      "csv": "Indoor Field - Crosscourt Shot.csv",
+      "records": 99,
+      "unique_indices": 99,
+      "both_views_match_csv_indices": true,
+      "source_video_counts": {
+        "Side-View": 99,
+        "Top-View": 99
+      },
+      "negative_distance_records": [
+        60,
+        65,
+        84,
+        86,
+        98
+      ],
+      "exact_zero_distance_records": [
+        15
+      ]
+    },
+    {
+      "csv": "Indoor Field - Straight Shot.csv",
+      "records": 99,
+      "unique_indices": 99,
+      "both_views_match_csv_indices": true,
+      "source_video_counts": {
+        "Side-View": 99,
+        "Top-View": 99
+      },
+      "negative_distance_records": [],
+      "exact_zero_distance_records": []
+    },
+    {
+      "csv": "Outdoor Field - Straight Shot.csv",
+      "records": 18,
+      "unique_indices": 18,
+      "both_views_match_csv_indices": true,
+      "source_video_counts": {
+        "Side-View": 18,
+        "Top-View": 18
+      },
+      "negative_distance_records": [],
+      "exact_zero_distance_records": []
+    },
+    {
+      "csv": "Outdoot Field - Crosscourt Shot.csv",
+      "records": 20,
+      "unique_indices": 20,
+      "both_views_match_csv_indices": true,
+      "source_video_counts": {
+        "Side-View": 20,
+        "Top-View": 20
+      },
+      "negative_distance_records": [],
+      "exact_zero_distance_records": []
+    }
+  ],
+  "total_landing_records": 236,
+  "negative_distance_records": 5,
+  "cautions": [
+    "Coordinates are line distances in meters, not centered court XY or contact-frame pixel labels.",
+    "Only 5 of 236 records have negative distances; do not assume a balanced IN/OUT benchmark.",
+    "Keep corresponding side/top views in the same split to avoid using the same shot in training and evaluation.",
+    "Side/top timing synchronization and actual contact frames still need validation."
+  ]
+}

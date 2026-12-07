@@ -1,0 +1,236 @@
+{
+  "review_date": "2026-12-04",
+  "timezone": "Asia/Jakarta",
+  "paths_relative_to": "AI-Tennis-Vision",
+  "scope": "Dataset preparation only. No training or application integration performed.",
+  "datasets": [
+    {
+      "id": "tracknet",
+      "name": "TrackNet Tennis",
+      "source_url": "https://github.com/yastrebksv/TrackNet",
+      "download_status": "extracted_integrity_verified",
+      "local_archive": "datasets/tracknet/Dataset.zip",
+      "local_observed_files": {
+        "jpg": 19835,
+        "csv": 95,
+        "docx": 1
+      },
+      "annotation_columns": [
+        "file name",
+        "visibility",
+        "x-coordinate",
+        "y-coordinate",
+        "status"
+      ],
+      "local_weights": [
+        "models/tracknet.pt",
+        "models/ctb_regr_bounce.cbm"
+      ],
+      "verification": "ZIP CRC and extracted files verified; all images decoded; grouped splits and exact-pixel leakage checked; eight annotated previews reviewed, not all label accuracy.",
+      "license_status": "No explicit dataset license found in the checked yastrebksv/TrackNet README or root file listing; dataset usage terms remain unconfirmed.",
+      "intended_features": [
+        "ball_detection",
+        "ball_tracking",
+        "bounce_candidate_detection"
+      ],
+      "training_readiness": "baseline_prepared_pending_upstream_terms_and_domain_validation",
+      "verification_report": "datasets/existing_dataset_audit.json",
+      "extracted_directory": "datasets/tracknet/raw_data",
+      "prepared_manifest": "datasets/prepared/tracknet.jsonl",
+      "preparation_report": "datasets/prepared/image_audit_summary.json",
+      "split_report": "datasets/prepared/tracknet_splits.json",
+      "split_sample_counts": {
+        "train": 13411,
+        "test": 4186,
+        "validation": 2238
+      },
+      "decode_failures": 0,
+      "ineligible_records": [
+        "game8/Clip2/94"
+      ],
+      "usable_temporal_windows": 19642,
+      "excluded_label_note": "game8/Clip2/94 has point (282,720) in a 1280x720 image; original label preserved and sample excluded.",
+      "source_document_frame_count": 19842,
+      "source_document_count_discrepancy": "Readme states 19842; local archive contains 19835 matching labeled images."
+    },
+    {
+      "id": "court_keypoints",
+      "name": "Tennis Court Keypoints",
+      "source_url": "https://huggingface.co/datasets/Gholamreza/tennis_court_keypoints_dataset",
+      "original_source_url": "https://github.com/yastrebksv/TennisCourtDetector",
+      "download_status": "extracted_integrity_verified",
+      "local_archive": "datasets/court_keypoints/tennis_court_det_dataset.zip",
+      "local_observed_files": {
+        "png": 8841,
+        "json": 2
+      },
+      "annotation_records": {
+        "train": 6630,
+        "validation": 2211
+      },
+      "annotation_fields_observed": [
+        "id",
+        "metric",
+        "kps"
+      ],
+      "keypoints_in_inspected_records": 14,
+      "verification": "ZIP CRC and extracted files verified; all images decoded; grouped splits and exact-pixel leakage checked; eight annotated previews reviewed, not all label accuracy.",
+      "license_status": "MIT label confirmed on the re-upload card. Original TennisCourtDetector README/root listing does not state an explicit dataset license; upstream terms remain unconfirmed.",
+      "intended_features": [
+        "court_detection",
+        "court_calibration"
+      ],
+      "training_readiness": "baseline_prepared_pending_upstream_terms_and_domain_validation",
+      "verification_report": "datasets/existing_dataset_audit.json",
+      "license_as_declared_by_source": "MIT (Hugging Face re-upload dataset card)",
+      "extracted_directory": "datasets/court_keypoints/raw_data",
+      "prepared_manifest": "datasets/prepared/court_keypoints.jsonl",
+      "preparation_report": "datasets/prepared/image_audit_summary.json",
+      "split_report": "datasets/prepared/court_keypoints_splits.json",
+      "split_sample_counts": {
+        "train": 6307,
+        "validation": 1201,
+        "test": 1333
+      },
+      "decode_failures": 0,
+      "ineligible_records": [],
+      "records_with_out_of_image_keypoints": 230,
+      "original_train_val_source_video_overlap": 434,
+      "reviewed_source_video_links": [
+        [
+          "8iUbr7o5v2w",
+          "zVPe83ohIf4"
+        ]
+      ]
+    },
+    {
+      "id": "roboflow_ball_detection",
+      "name": "Tennis Ball Detection - Roboflow",
+      "priority": "high",
+      "source_url": "https://universe.roboflow.com/teniss/tennis-ball-detection-rujjm-31q69",
+      "version": 1,
+      "download_status": "awaiting_account_access",
+      "local_directory": "datasets/roboflow_ball_detection",
+      "requested_export_format": "yolov8",
+      "source_reported_images": 5743,
+      "source_displayed_class_names": [
+        "0"
+      ],
+      "license_as_declared_by_source": "CC BY 4.0",
+      "blocker": "ROBOFLOW_API_KEY absent from process environment; dataset version page returned HTTP 403 browser challenge. User chose to continue available sources first.",
+      "next_action": "Use an authorized Roboflow account to export version 1 as YOLOv8; verify data.yaml and class 0 semantics before training.",
+      "intended_features": [
+        "ball_detection"
+      ],
+      "training_readiness": "not_downloaded"
+    },
+    {
+      "id": "mendeley_landing_points",
+      "name": "Tennis Shot Side-View and Top-View Data Set for Player Analysis in Tennis",
+      "priority": "high",
+      "source_url": "https://data.mendeley.com/datasets/75m8vz7jr2/4",
+      "doi": "10.17632/75m8vz7jr2.4",
+      "version": 4,
+      "download_status": "downloaded_verified",
+      "local_directory": "datasets/landing_points/raw_data",
+      "download_report": "datasets/landing_points/download_inventory.json",
+      "source_manifest": "datasets/landing_points/source_manifest.json",
+      "source_reported_counts": {
+        "video_clips": 472,
+        "paired_shots": 236,
+        "csv_files": 4
+      },
+      "license_as_declared_by_source": "CC BY 4.0",
+      "annotation_columns_observed": [
+        "Index",
+        "To-Closest-Doubles-Sideline-Distance (m)",
+        "To-Baseline-Distance (m)"
+      ],
+      "coordinate_convention": "Distances to closest doubles sideline and baseline, in meters; negative denotes outside per source description. Not the application's centered XY system.",
+      "validation_plan": "All source checksums and full video decoding verified. Review view-pair identity/synchronization and contact labels before metric evaluation; collect measured speed separately.",
+      "intended_features": [
+        "ball_landing_evaluation",
+        "in_out_evaluation"
+      ],
+      "training_readiness": "held_out_evaluation_candidate_pending_contact_and_pair_validation",
+      "annotation_audit": "datasets/landing_points/annotation_audit.json",
+      "negative_distance_records": 5,
+      "paired_view_indices_match_csv": true,
+      "verified_files": 476,
+      "verified_bytes": 2601104000,
+      "prepared_manifest": "datasets/prepared/mendeley.jsonl",
+      "preparation_report": "datasets/prepared/video_audit_summary.json",
+      "decoded_videos": 472,
+      "decoded_frames": 55284,
+      "pair_metadata_mismatches": 78,
+      "split_policy": "test only; two views stay in the same shot record",
+      "visual_synchronization_verified": false
+    },
+    {
+      "id": "osl_bounce_localization",
+      "name": "OpenSportsLab Tennis Localization",
+      "priority": "medium",
+      "source_url": "https://huggingface.co/datasets/OpenSportsLab/OSL-loc-tennis-public",
+      "data_revision": "swing-data",
+      "download_status": "awaiting_account_access",
+      "local_directory": "datasets/osl_bounce_localization",
+      "source_reported_counts": {
+        "video_clips": 3445,
+        "events": 33791
+      },
+      "source_reported_format": "Parquet + WebDataset on swing-data branch; event timestamps relative to clip in milliseconds",
+      "license_as_declared_by_source": "AGPL-3.0",
+      "blocker": "Source requires Hugging Face login and acceptance of access conditions; HF_TOKEN absent from process environment. User chose to continue available sources first.",
+      "next_action": "After account approval, download the swing-data branch and record its resolved commit; inspect manifests before selecting video shards.",
+      "intended_features": [
+        "bounce_event_detection"
+      ],
+      "limitations": "Event labels do not establish precise court contact XY coordinates or measured km/h.",
+      "training_readiness": "not_downloaded"
+    },
+    {
+      "id": "in_or_out",
+      "name": "InOrOut",
+      "priority": "medium",
+      "source_url": "https://github.com/SamPusegaonkar/InOrOut",
+      "download_status": "source_links_unavailable",
+      "source_reported_images_approx": 7700,
+      "source_reported_stadiums": 15,
+      "download_links": {
+        "in": "https://drive.google.com/open?id=1lJoeercLEd6CTqRB9gyMSV8YmWQU1SLt",
+        "out": "https://drive.google.com/open?id=1WHxgdKDhxFHgchi2Uqw7GUUywsxpUqKS"
+      },
+      "access_check": "Both IDs returned HTTP 404 when checked as Google Drive file and folder URLs without authentication. This does not establish whether files are deleted or private.",
+      "license_status": "No dataset license found in repository README",
+      "next_action": "Obtain working authorized source links and explicit dataset terms before using for training.",
+      "intended_features": [
+        "in_out_classification_evaluation"
+      ],
+      "training_readiness": "not_downloaded"
+    }
+  ],
+  "additional_validation_data_needed": [
+    "Phone-camera recordings matching the deployment viewpoint, frame rate, resolution and lighting",
+    "Independent speed reference for km/h validation",
+    "Verified contact times and landing positions near court boundaries"
+  ],
+  "session_checkpoint": {
+    "date": "2026-12-04",
+    "timezone": "Asia/Jakarta",
+    "state": "available_datasets_extracted_and_prepared",
+    "completed": "Both dataset ZIPs extracted with CRC checks; 28676 images and all 472 Mendeley videos decoded; reproducible grouped manifests and loaders prepared. Contact/synchronization and upstream terms remain open.",
+    "mendeley_total_verified_files": 476,
+    "mendeley_total_verified_bytes": 2601104000,
+    "mendeley_remaining_files": 0,
+    "deferred_by_user": [
+      "roboflow_ball_detection",
+      "osl_bounce_localization",
+      "in_or_out"
+    ],
+    "verification_command": "python -B AI-Tennis-Vision/datasets/landing_points/download_mendeley.py --verify-only",
+    "commit_note": "Raw data, model weights and archives are ignored by Git. Scripts, documentation and metadata can be committed.",
+    "training_started": false
+  },
+  "preparation_entrypoint": "datasets/prepare_available.py",
+  "attribution": "datasets/ATTRIBUTION.md"
+}
