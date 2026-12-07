@@ -31,6 +31,8 @@ Kriteria selesai: regresi utama mempunyai uji yang memeriksa perilaku dan gagal 
 
 Prioritas: P1. Dependensi: D04–D06, M01–M06, V01.
 
+Status: **dimulai**. Uji pertama pada video kamera HP (`test-up-01`, versi WhatsApp, tanpa label) tercatat pada [laporan 03](report/03-uji-video-hp-test-up-01.md). Kalibrasi otomatis gagal dan deteksi bola hanya parsial; penyebabnya adalah format potret, kompresi, dan lapangan yang tidak utuh dalam frame. Belum ada video HP berlabel, sehingga belum ada angka evaluasi. Pengukuran pada split uji TrackNet ada di [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md).
+
 | Area | Bukti evaluasi yang perlu tersedia |
 | --- | --- |
 | Deteksi/tracking | Precision/recall, error posisi, kehilangan lintasan, dan skenario occlusion/blur |

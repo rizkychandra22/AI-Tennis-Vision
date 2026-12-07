@@ -10,6 +10,7 @@ Jalankan dari root project dengan venv aktif.
 | --- | --- |
 | `debug_detect.py` | Cek kenapa bola nggak kedeteksi di 1 video: YOLO @640 vs @1280, mask warna HSV sebelum/sesudah `MORPH_OPEN`. Output gambar panel + `summary.txt`. |
 | `eval_tracknet.py` | Ukur precision/recall/F1 deteksi bola + deteksi bounce di dataset TrackNet (label posisi bola & status bounce/pukulan). Bisa bandingin detector `repo`, `yolo1280`, `yolo_only`, `hsv_only`, `tracknet` dan metode bounce `repo`, `catboost`. |
+| `run_video.py` | Jalankan pipeline upload ke **video apa saja** (misal rekaman HP), print ringkasan (kalibrasi, bounce, IN/OUT, speed, warning, waktu per tahap). `--overlay` bikin video + PNG tiap bounce di `debug_output/` buat dicek pakai mata. |
 | `check_video_service.py` | Jalankan `video_service.process_video` (kode yang sama dengan endpoint upload) di 1 klip TrackNet berlabel, lalu bandingin bounce-nya dengan label. |
 | `bench_tracknet.py` | Ukur kecepatan + akurasi tiap backend TrackNet (`torch`, `openvino`, `openvino_int8`, `openvino_bf16`) di mesin ini, lalu kasih rekomendasi `TRACKNET_BACKEND` buat `.env`. Model INT8 dibuat otomatis (kalibrasi pakai klip lain). Butuh `pip install openvino nncf "numpy<2"`. |
 | `train_bounce_catboost.py` | Latih ulang model bounce CatBoost **cuma pakai game split train** (fitur & grid sama dengan training asli), lalu bandingin dengan model pretrained di game4 (validation) dan game2/game5 (test). Baca `Label.csv` langsung dari `Dataset.zip`. Posisi TrackNet diambil dari `eval_output/frames_tracknet.csv`, jadi TrackNet nggak perlu dijalankan ulang. Model pretrained nggak ditimpa. |
@@ -26,6 +27,8 @@ python tools\eval_tracknet.py "C:\path\TrackNet\game1" --max-clips 2 --detectors
 python tools\eval_tracknet.py "C:\path\TrackNet" --split test --max-clips 0 --detectors tracknet --bounce repo,catboost --tracknet-backend openvino
 
 python tools\train_bounce_catboost.py "C:\path\Dataset.zip"
+
+python tools\run_video.py "C:\path\rally.mp4" --overlay
 
 python tools\test_court.py "C:\path\TrackNet\game1\Clip1"
 python tools\test_court.py --dataset datasets\court_keypoints --max-images 50
