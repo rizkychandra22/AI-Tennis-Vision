@@ -60,7 +60,7 @@ Kriteria selesai: label km/jam sesuai besaran yang benar-benar diestimasi, mempu
 
 Prioritas: P1. Dependensi: M03, M06, keputusan area bermain pada V01.
 
-- [ ] Definisikan area aktif tunggal/ganda dan, bila termasuk lingkup, servis/rally.
+- [ ] Definisikan area aktif tunggal/ganda dan, bila termasuk lingkup, servis/rally. Upload sudah menerima `game_mode` (singles/doubles, default singles) dan diuji oleh `test_game_mode_changes_alley_bounce_decision`; keputusan mode untuk produk, servis/rally, dan jalur live belum.
 - [ ] Tetapkan konvensi garis, titik/jejak kontak, jarak bertanda, dan ketidakpastian.
 - [ ] Gunakan koordinat kontak yang valid untuk keputusan; sediakan hasil tidak dapat diputuskan jika kualitas tidak cukup.
 - [ ] Uji kasus di dalam, di luar, dekat/sentuh garis, sudut, dan kalibrasi tidak valid.

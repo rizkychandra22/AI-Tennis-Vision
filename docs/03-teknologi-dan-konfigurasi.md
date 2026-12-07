@@ -76,6 +76,7 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `VIDEO_SPEED_MIN_KMH` / `VIDEO_SPEED_MAX_KMH` | `5.0` / `260.0` | Kecepatan upload di luar rentang ini menjadi `null` |
 | `VIDEO_COURT_AUTO` | `True` | Deteksi court otomatis bila `calibration_corners` tidak dikirim |
 | `VIDEO_COURT_SAMPLES` / `VIDEO_COURT_MAX_JITTER_PX` / `VIDEO_COURT_REFINE` | `5` / `15.0` / `True` | Jumlah frame sampel, batas pergeseran pojok antar frame, dan refine garis |
+| `VIDEO_GAME_MODE` | `singles` | Garis samping IN/OUT upload bila field `game_mode` tidak dikirim: `singles` atau `doubles` |
 | `MAX_UPLOAD_MB` | `500` | Upload lebih besar ditolak dengan 413 |
 | `KEEP_UPLOADS` | `False` | `False` = file upload dihapus setelah job selesai/gagal |
 | `VIDEO_JOB_WORKERS` | `1` | Jumlah video yang diproses bersamaan |

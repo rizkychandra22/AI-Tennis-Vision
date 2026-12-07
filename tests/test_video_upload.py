@@ -5,6 +5,7 @@ kegagalan simpan diteruskan sampai status job, capture video dilepas saat error,
 """
 
 import importlib
+import io
 import json
 import os
 import shutil
@@ -17,9 +18,13 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 
+from fastapi import HTTPException
+
+from app.api import analysis as analysis_api
 from app.core.config import settings
 from app.services.analysis_service import analysis_service
 from app.services.job_service import JobService
+from app.vision.court import CourtModel
 
 vs_mod = importlib.import_module("app.services.video_service")
 
@@ -192,6 +197,42 @@ class VideoUploadTests(unittest.TestCase):
         self.assertIsNotNone(res.bounces[0].court_coord)
         self.assertIsNotNone(res.summary.in_count)
         self.assertTrue(all(p.court is not None for p in res.trajectory_sample))
+
+    def alley_bounce_track(self):
+        """Pantulan di lorong ganda kanan: di luar garis tunggal (4,115 m), di dalam garis ganda (5,485 m)."""
+        court = CourtModel()
+        court.set_homography_from_corners(self.MANUAL_CORNERS)
+        px, py = court.court_to_pixel(5.0, 4.8)
+        return [(px + 4.0 * (i - 15), py - abs(i - 15) * 6.0) for i in range(31)]
+
+    def test_game_mode_changes_alley_bounce_decision(self):
+        decisions = {}
+        for mode in (None, "doubles"):
+            with self.use_detector(ScriptedDetector(self.alley_bounce_track())):
+                res = self.service.process_video(self.make_video(31, size=(640, 360)),
+                                                 custom_corners=self.MANUAL_CORNERS, game_mode=mode)
+            bounce = min(res.bounces, key=lambda b: abs(b.frame_idx - 15))
+            decisions[res.pipeline["game_mode"]] = bounce.is_in
+        self.assertEqual(decisions, {"singles": False, "doubles": True})  # default = singles
+
+    def test_invalid_game_mode_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.service.process_video(self.make_video(5), game_mode="tripel")
+        upload_dir = os.path.join(self.tmp, "uploads")
+        os.makedirs(upload_dir)
+
+        class FakeUpload:  # cukup buat endpoint; game_mode dicek sebelum file dibaca
+            filename = "x.mp4"
+            file = io.BytesIO(b"bukan video")
+
+        with patch.object(settings, "UPLOAD_DIR", upload_dir):
+            with self.assertRaises(HTTPException) as ctx:
+                analysis_api.create_analysis_job(file=FakeUpload(), calibration_corners=None, game_mode="tripel")
+        self.assertEqual(ctx.exception.status_code, 400)
+        self.assertIn("game_mode", ctx.exception.detail)
+        self.assertEqual(os.listdir(upload_dir), [])  # ditolak sebelum file disimpan
+        self.assertEqual(analysis_api._parse_game_mode("DOUBLES"), "doubles")
+        self.assertIsNone(analysis_api._parse_game_mode(""))
 
     def test_pipeline_records_stage_timings(self):
         with self.use_detector(ScriptedDetector([(20.0, 30.0)] * 15)):

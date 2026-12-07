@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     VIDEO_COURT_SAMPLES: int = 5             # jumlah frame (tersebar sepanjang video) yang dideteksi
     VIDEO_COURT_MAX_JITTER_PX: float = 15.0  # pojok geser lebih dari ini antar frame -> dianggap gagal (kamera gerak?)
     VIDEO_COURT_REFINE: bool = True
+    # Garis samping IN/OUT jalur upload: singles (8,23 m) atau doubles (10,97 m). Bisa diganti per upload
+    # lewat field form `game_mode`. Servis (harus masuk kotak servis) belum dibedakan di kedua mode.
+    VIDEO_GAME_MODE: str = "singles"
 
     # Upload & job background (mode video)
     MAX_UPLOAD_MB: int = 500                # upload lebih besar ditolak (413)

@@ -90,3 +90,4 @@ class AnalysisListItem(BaseModel):
     max_speed_kmh: Optional[float] = None
     detector: Optional[str] = None
     calibration: Optional[str] = None
+    game_mode: Optional[str] = None
