@@ -11,7 +11,7 @@ Daftar ini merupakan catatan kerja, bukan persentase kesiapan produksi. `[x]` be
 | Dokumentasi awal | Selesai sebagai snapshot kode dan inventaris | Perlu diperbarui saat implementasi berubah |
 | [01 — Persiapan data](01-persiapan-data.md) | Persiapan teknis data lokal selesai; validasi lanjutan terbuka | Ekstraksi, decode, split/loader selesai; sinkronisasi/kontak, data HP, dan ketentuan upstream masih terbuka |
 | [02 — Stabilisasi backend](02-stabilisasi-backend.md) | Sedang dikerjakan | B04 sesi live selesai pada level unit/API; B07 selesai untuk hasil upload; B01, B03, B06 sebagian; B02, B05, B08 masih terbuka |
-| [03 — Model dan pipeline](03-model-dan-pipeline.md) | Sebagian | TrackNet, CatBoost, dan court detector terhubung ke jalur upload dan diukur pada split uji TrackNet; angka belum bukti generalisasi karena bobot pretrained ikut dilatih pada game uji ([laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md)) |
+| [03 — Model dan pipeline](03-model-dan-pipeline.md) | Sebagian | TrackNet, CatBoost, dan court detector terhubung ke jalur upload dan diukur pada split uji TrackNet; angka bobot pretrained bocor karena ikut dilatih pada game uji; CatBoost yang dilatih ulang tanpa game uji mencapai F1 85,0% ([laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md)) |
 | [04 — Integrasi aplikasi](04-integrasi-aplikasi.md) | Belum selesai | API job upload tersedia (I03 sebagian) dan frontend upload sedang dihubungkan; isolasi live sedang dikerjakan; WebRTC belum memproses track |
 | [05 — Validasi dan rilis](05-validasi-dan-rilis.md) | Belum selesai | Belum ada hasil penerimaan end-to-end atau persetujuan rilis |
 
@@ -67,4 +67,4 @@ Roboflow, OpenSportsLab, dan InOrOut belum diunduh. Arahan pengguna terakhir ada
 ## Laporan analisis
 
 - [Analisis hasil upload `test-up-01.mp4`](report/01-analisis-hasil-upload.md) — temuan kalibrasi, IN/OUT, pantulan dan timestamp, speed, keterlacakan JSON, serta latensi pemrosesan.
-- [Evaluasi deteksi bola dan pantulan pada split uji TrackNet](report/02-evaluasi-deteksi-bola-dan-pantulan.md) — TrackNet vs detector repo, CatBoost vs heuristik y, extrapolasi `BallTracker`, kebocoran data bobot pretrained, dan biaya inferensi.
+- [Evaluasi deteksi bola dan pantulan pada split uji TrackNet](report/02-evaluasi-deteksi-bola-dan-pantulan.md) — TrackNet vs detector repo, CatBoost vs heuristik y, extrapolasi `BallTracker`, kebocoran data bobot pretrained, CatBoost yang dilatih ulang pada split train, dan biaya inferensi.

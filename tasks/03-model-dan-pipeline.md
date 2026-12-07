@@ -73,7 +73,7 @@ Kriteria selesai: keputusan dapat dijelaskan dari area, koordinat kontak, dan ka
 Prioritas: P1. Dependensi: M02, D04, ground truth D05 untuk validasi deployment.
 
 - [ ] Tetapkan ground truth frame/waktu bounce dan posisi kontak yang dapat diperiksa ulang.
-- [x] Evaluasi heuristik y, model bounce yang tersedia, atau pendekatan temporal lain pada data yang sama. Bukti: [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md). Dengan posisi label sempurna, heuristik y F1 45,1% (52 kandidat adalah momen pukulan), CatBoost F1 96,1%. CatBoost dipakai jalur upload; angkanya bocor seperti M02.
+- [x] Evaluasi heuristik y, model bounce yang tersedia, atau pendekatan temporal lain pada data yang sama. Bukti: [laporan 02](report/02-evaluasi-deteksi-bola-dan-pantulan.md). Dengan posisi label sempurna, heuristik y F1 45,1% (52 kandidat adalah momen pukulan). CatBoost pretrained F1 96,1%, tetapi angka ini bocor. CatBoost yang dilatih ulang hanya pada game `train` (`tools/train_bounce_catboost.py`) mencapai F1 85,0% dengan posisi label dan 81,2% dengan posisi TrackNet pada game2/game5. Jalur upload tetap memakai model pretrained.
 - [ ] Bedakan pantulan, pukulan raket, perubahan kamera, dan deteksi salah.
 - [ ] Ukur error waktu dan posisi kontak; catat delay konfirmasi pada mode live.
 - [ ] Hubungkan event kontak beserta kualitasnya ke M04/M05 dan schema hasil.
