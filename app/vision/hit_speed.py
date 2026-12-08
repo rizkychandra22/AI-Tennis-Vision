@@ -9,8 +9,9 @@ deteksi orang), yang pasti ada di tanah.
 Penjaga supaya angka nggak ngarang (gagal salah satu -> speed null):
 1. pukulan dipasangkan ke mantul cuma kalau waktu terbangnya masuk akal dan nggak ada mantul lain di antaranya
    (mantul kedua sebelum dipukul balik = null, bukan speed yang dihitung dari pukulan sebelum mantul pertama);
-2. harus ada pemain di dekat bola waktu pukulan. Pukulan terbaru yang nggak ada pemainnya (pukulan palsu di
-   tengah lintasan) dilewati, lanjut ke pukulan sebelumnya yang masih memenuhi syarat 1;
+2. harus ada pemain di dekat bola waktu pukulan. Kandidat dicoba dari skor model pukulan TERTINGGI (model sering
+   "nembak" lagi beberapa frame setelah pukulan asli; skor tertinggi lebih dekat ke pukulan asli, dipilih di game4 /
+   validation, lihat tasks/report/04). Kandidat tanpa pemain di dekat bola (pukulan palsu) dilewati;
 3. bola harus nyebrang net (kaki pemain & titik mantul beda sisi);
 4. hasil di dalam VIDEO_SPEED_MIN_KMH..VIDEO_SPEED_MAX_KMH.
 
@@ -19,7 +20,7 @@ Fungsi di sini dipakai video_service DAN tools/eval_speed.py, jadi angka evaluas
 import math
 import os
 from functools import lru_cache
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 Box = Tuple[float, float, float, float]  # x1, y1, x2, y2 (piksel)
 Pt = Tuple[float, float]
@@ -43,9 +44,14 @@ def hit_candidates(hit_frames: Iterable[int], bounce_frames: Iterable[int], fps:
     return out
 
 
+def rank_by_score(candidates: Sequence[int], scores: Mapping[int, float]) -> List[int]:
+    """Urutkan kandidat pukulan dari skor model tertinggi; skor sama / nggak ada -> yang paling baru dulu."""
+    return sorted(candidates, key=lambda h: (-scores.get(h, 0.0), -h))
+
+
 def choose_hit(candidates: Sequence[int], persons_at: Callable[[int], Sequence[Box]],
                ball_at: Callable[[int], Sequence[Pt]]) -> Optional[Tuple[int, Box]]:
-    """Pukulan paling baru yang ada pemain di dekat bolanya. None = nggak ada satu pun."""
+    """Kandidat pertama (sesuai urutan) yang ada pemain di dekat bolanya. None = nggak ada satu pun."""
     for h in candidates:
         box = pick_hitter(persons_at(h), ball_at(h))
         if box is not None:

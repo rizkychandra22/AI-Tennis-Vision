@@ -68,6 +68,10 @@ class CatBoostBounceDetector:
         self.smooth = smooth
 
     def detect(self, track: Sequence[Optional[Tuple[float, float]]]) -> List[Tuple[int, float, float]]:
+        return [(f, x, y) for f, x, y, _ in self.detect_scored(track)]
+
+    def detect_scored(self, track: Sequence[Optional[Tuple[float, float]]]) -> List[Tuple[int, float, float, float]]:
+        """Sama dengan detect(), plus skor model di frame terpilih: (frame, x, y, skor)."""
         xs = [p[0] if p is not None else None for p in track]
         ys = [p[1] if p is not None else None for p in track]
         if self.smooth:
@@ -106,4 +110,4 @@ class CatBoostBounceDetector:
                 keep.append(ind[j])
             elif preds[ind[j]] > preds[ind[j - 1]]:
                 keep[-1] = ind[j]
-        return [(frames[j], float(xs[frames[j]]), float(ys[frames[j]])) for j in keep]
+        return [(frames[j], float(xs[frames[j]]), float(ys[frames[j]]), float(preds[j])) for j in keep]

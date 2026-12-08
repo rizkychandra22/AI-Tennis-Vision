@@ -243,7 +243,9 @@ class VideoUploadTests(unittest.TestCase):
     HIT_TRACK = [(300.0 + 2 * i, 300.0 - abs(i - 20) * 12.7) for i in range(31)]
 
     def use_hits(self, hit_frames, person_boxes):
+        """hit_frames: list frame, atau dict frame -> skor model pukulan."""
         track = self.HIT_TRACK
+        scores = hit_frames if isinstance(hit_frames, dict) else {f: 0.5 for f in hit_frames}
 
         class FakePersons:
             def detect(self, frame):
@@ -251,7 +253,7 @@ class VideoUploadTests(unittest.TestCase):
 
         return (patch.object(settings, "VIDEO_SPEED_METHOD", "avg_hit_to_bounce"),
                 patch.object(vs_mod.VideoService, "_detect_hits",
-                             staticmethod(lambda tr: [(f, track[f][0], track[f][1]) for f in hit_frames])),
+                             staticmethod(lambda tr: [(f, track[f][0], track[f][1], s) for f, s in scores.items()])),
                 patch.object(vs_mod.VideoService, "_make_person_detector", staticmethod(lambda: FakePersons())))
 
     def run_hit_video(self, hit_frames, person_boxes):
@@ -292,10 +294,18 @@ class VideoUploadTests(unittest.TestCase):
     def test_false_hit_without_player_falls_back_to_real_hit(self):
         hx, hy = self.HIT_TRACK[5]
         box = (hx - 8, hy - 10, hx + 8, hy + 20)
-        res = self.run_hit_video([5, 12], [box])  # 12 = pukulan palsu di tengah lintasan (0,27 s sebelum mantul)
+        # 12 = pukulan palsu di tengah lintasan (0,27 s sebelum mantul) dengan skor LEBIH TINGGI -> dicoba dulu
+        res = self.run_hit_video({5: 0.4, 12: 0.9}, [box])
         bounce = self.bounce_near(res, 20)
         self.assertEqual(bounce.hit_frame_idx, 5)
         self.assertIsNotNone(bounce.speed_kmh)
+
+    def test_highest_scored_hit_wins_over_later_duplicate(self):
+        # model "nembak" lagi 3 frame setelah pukulan asli (bola masih dekat pemain): skor lebih rendah -> kalah
+        hx, hy = self.HIT_TRACK[5]
+        box = (hx - 8, hy - 10, hx + 8, hy + 20)
+        res = self.run_hit_video({5: 0.8, 8: 0.3}, [box])
+        self.assertEqual(self.bounce_near(res, 20).hit_frame_idx, 5)
 
     def test_ball_not_crossing_net_gives_null_speed(self):
         # "pukulan" di frame 12 (bola sudah lewat net) oleh orang di sisi dekat -> mantul di sisi yang sama.

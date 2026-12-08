@@ -1,18 +1,19 @@
 # Laporan Evaluasi Kecepatan Pukulan ke Pantulan (M04)
 
-Tanggal: **7 Desember 2026**  
+Tanggal: **7 Desember 2026**, revisi **8 Desember 2026** (urutan pemilihan pukulan)  
 Penyusun: **Prima Pratama** (jalur video rekaman/upload)  
-Ruang lingkup: metode kecepatan baru jalur upload, diuji pada split uji TrackNet (game2 dan game5; 23 klip, 112 pantulan berlabel). Dataset TrackNet **tidak** memiliki kecepatan terukur, sehingga laporan ini mengukur konsistensi pipeline terhadap ORACLE (metode yang sama dengan masukan dari label), bukan akurasi terhadap kecepatan sebenarnya. Kriteria M04 "bandingkan dengan referensi terukur" belum terpenuhi dan menunggu D05.
+Ruang lingkup: metode kecepatan jalur upload. Aturan dipilih pada game4 (validation), lalu dilaporkan pada split uji TrackNet (game2 dan game5; 23 klip, 112 pantulan berlabel). Dataset TrackNet **tidak** memiliki kecepatan terukur, sehingga laporan ini mengukur konsistensi pipeline terhadap ORACLE (metode yang sama dengan masukan dari label), bukan akurasi terhadap kecepatan sebenarnya. Kriteria M04 "bandingkan dengan referensi terukur" belum terpenuhi dan menunggu D05.
 
 ## Ringkasan
 
 - **Besaran yang dilaporkan:** kecepatan rata-rata bola dari pukulan sampai pantulan, diukur di bidang lapangan. Ini bukan kecepatan lepas raket yang ditampilkan radar siaran TV, sehingga nilainya lebih kecil dari angka TV.
-- **Cakupan:** pipeline memberi kecepatan pada **71 dari 101** pantulan yang memiliki kecepatan ORACLE (**70,3%**).
-- **Kesesuaian dengan ORACLE:** median selisih **1,9%** (2,3 km/jam). Sebanyak 62 dari 71 berselisih ≤10%, dan 5 dari 71 berselisih >25%.
-- **Penyebab selisih besar:** kelima selisih >25% terjadi karena frame pukulan yang dipilih lebih lambat dari label. Akibatnya waktu terbang terlalu pendek dan kecepatan terlalu tinggi (+28% sampai +101%).
+- **Cakupan (split uji):** pipeline memberi kecepatan pada **69 dari 101** pantulan yang memiliki kecepatan ORACLE (**68,3%**).
+- **Kesesuaian dengan ORACLE:** median selisih **1,1%** (1,7 km/jam), persentil 90 sebesar **9,9%**. Sebanyak 62 dari 69 berselisih ≤10%, dan 5 dari 69 berselisih >25%.
+- **Penyebab selisih besar:** semua selisih >25% berasal dari frame pukulan yang terlambat. Pada 4 dari 5 kasus, model pukulan tidak mendeteksi pukulan aslinya sama sekali.
 - **Kecepatan pada pantulan palsu:** 5 kecepatan muncul pada pantulan yang tidak ada di label.
+- **Revisi 8 Desember:** kandidat pukulan dicoba dari skor model tertinggi, bukan dari yang paling baru. Aturan ini dipilih pada game4 dengan kriteria yang ditetapkan sebelum evaluasi. Pada game4, selisih >25% turun dari 4 menjadi 2 dengan cakupan tetap. Pada split uji, median selisih turun dari 1,9% menjadi 1,1% dan persentil 90 turun dari 14,9% menjadi 9,9%, tetapi cakupan turun 2 pantulan.
 - **Pilihan titik awal:** titik awal dari kaki pemain dipakai karena proyeksi posisi bola di udara bias sistematis. Bila titik awal memakai proyeksi bola, kecepatan pukulan pemain dekat selalu lebih rendah (32 dari 32 kasus) dan pukulan pemain jauh umumnya lebih tinggi (42 dari 55 kasus).
-- **Ukuran YOLO orang:** 640 sudah cukup. Hasil 1280 praktis sama, sehingga default `VIDEO_PERSON_IMGSZ=640`.
+- **Ukuran YOLO orang:** 640 sudah cukup. Pada evaluasi 7 Desember, hasil 1280 praktis sama, sehingga default `VIDEO_PERSON_IMGSZ=640`.
 
 ## Definisi dan metode
 
@@ -23,7 +24,7 @@ Titik awal sengaja tidak memakai posisi bola. Saat dipukul, bola berada sekitar 
 Kecepatan bernilai `null` bila salah satu syarat berikut gagal:
 
 1. Ada pukulan setelah pantulan sebelumnya dengan waktu terbang 0,25–2,5 detik. Pantulan kedua sebelum bola dipukul balik tidak mendapat kecepatan.
-2. Ada pemain di dekat bola pada salah satu frame dalam jendela ±2 frame dari pukulan. Kotak orang diperluas seukuran jangkauan raket, dihitung dari tinggi kotak. Bila pukulan terbaru tidak memiliki pemain di dekatnya, pukulan sebelumnya yang masih memenuhi syarat 1 dicoba.
+2. Ada pemain di dekat bola pada salah satu frame dalam jendela ±2 frame dari pukulan. Kotak orang diperluas seukuran jangkauan raket, dihitung dari tinggi kotak. Kandidat dicoba mulai dari skor model pukulan tertinggi. Kandidat tanpa pemain di dekat bola dilewati.
 3. Bola menyeberang net: kaki pemain dan titik pantulan berada di sisi lapangan yang berbeda (tanda koordinat x berbeda).
 4. Hasilnya berada dalam rentang `VIDEO_SPEED_MIN_KMH`–`VIDEO_SPEED_MAX_KMH` (5–260 km/jam).
 
@@ -46,79 +47,103 @@ Perintah: `python tools\train_bounce_catboost.py <dataset> --event hit --tune-th
 
 | Item | Nilai |
 | --- | --- |
-| Data | Split uji TrackNet: game2 dan game5, 23 klip, 4.186 frame, 30 fps, 112 pantulan dan 116 pukulan berlabel |
-| Kode | `development` eece08c + perubahan kecepatan pada laporan ini |
-| Posisi bola | `eval_output/frames_tracknet.csv` dari [`eval_tracknet.py`](../../tools/eval_tracknet.py) `--tracker none`, backend `openvino` (sama dengan [laporan 02](02-evaluasi-deteksi-bola-dan-pantulan.md)) |
+| Data uji | Split uji TrackNet: game2 dan game5, 23 klip, 4.186 frame, 30 fps, 112 pantulan dan 116 pukulan berlabel |
+| Data pemilihan aturan | Game4 (validation): 7 klip, 2.238 frame. Lapangan gagal di game4/Clip6 (pergeseran pojok 22,97 px > batas 15 px), sehingga 6 klip dipakai |
+| Kode | `main` 477f898 (PR #14) + revisi urutan pukulan pada laporan ini |
+| Posisi bola | `--tracker none` dari [`eval_tracknet.py`](../../tools/eval_tracknet.py). Uji: `eval_output/frames_tracknet.csv`, backend `openvino` (sama dengan [laporan 02](02-evaluasi-deteksi-bola-dan-pantulan.md)). Game4: `eval_output/val/frames_tracknet.csv`, backend `openvino_int8` (F1 bola 96,6%) |
 | Pukulan | `ctb_hit_split_train.cbm` threshold 0,15 (SHA-256 `e247135e…`) |
 | Pantulan | `ctb_bounce_split_train.cbm` threshold 0,35 (SHA-256 `2473fe0e…`), model yang dilatih ulang tanpa data uji. **Bukan** default app (`ctb_regr_bounce.cbm`, terpapar data uji) |
 | Lapangan | `CourtDetector` pada 5 frame tersebar per klip, aturan terima/tolak sama dengan app |
-| Orang | `yolov8n.pt`, confidence 0,3, ukuran 640 dan 1280, hanya pada frame pukulan |
+| Orang | `yolov8n.pt`, confidence 0,3, ukuran 640, hanya pada frame pukulan |
+| Urutan kandidat pukulan | `score` (skor tertinggi dulu, dipakai app) dan `newest` (paling baru dulu, aturan awal), dihitung dalam satu kali jalan |
 | Mesin | Laptop pengembang (CPU) |
 
 ```
-python tools\eval_speed.py C:\path\ke\Dataset --split test --track-csv eval_output\frames_tracknet.csv
+python tools\eval_speed.py C:\path\ke\Dataset --split validation --track-csv eval_output\val\frames_tracknet.csv --out eval_output\speed_val
+python tools\eval_speed.py C:\path\ke\Dataset --split test --track-csv eval_output\frames_tracknet.csv --out eval_output\speed_test
 ```
 
 ORACLE memakai pukulan, pantulan, dan posisi bola dari label. Deteksi lapangan dan orangnya sama dengan pipeline. Pantulan pipeline dicocokkan dengan label dalam ±2 frame.
 
-## Hasil
+## Hasil pada split uji
 
-Lapangan terdeteksi pada 23 dari 23 klip.
+Lapangan terdeteksi pada 23 dari 23 klip. Kolom `score` adalah aturan yang dipakai app.
 
-| Metrik | YOLO 640 | YOLO 1280 |
+| Metrik | `score` | `newest` (awal) |
 | --- | ---: | ---: |
-| Pantulan label dengan kecepatan ORACLE | 101/112 | 102/112 |
-| Pemain ketemu pada pukulan label, sisi dekat / jauh | 45/46 · 57/58 | 45/46 · 58/58 |
-| Pantulan pipeline dengan kecepatan | 78/111 | 77/111 |
-| Cakupan terhadap ORACLE | 71/101 (70,3%) | 70/102 (68,6%) |
-| Pukulan pipeline = pukulan label (±3 frame) | 90,1% | 90,0% |
-| Selisih absolut, median | 2,3 km/jam (1,9%) | 2,0 km/jam (1,6%) |
-| Selisih absolut, persentil 90 | 14,9% | 15,4% |
-| Selisih ≤10% / >25% | 62 / 5 | 59 / 4 |
+| Pantulan label dengan kecepatan ORACLE | 101/112 | 101/112 |
+| Pemain ketemu pada pukulan label, sisi dekat / jauh | 45/46 · 57/58 | 45/46 · 57/58 |
+| Pantulan pipeline dengan kecepatan | 76/111 | 78/111 |
+| Cakupan terhadap ORACLE | 69/101 (68,3%) | 71/101 (70,3%) |
+| Pukulan pipeline = pukulan label (±3 frame) | 92,8% | 90,1% |
+| Selisih absolut, median | 1,7 km/jam (1,1%) | 2,3 km/jam (1,9%) |
+| Selisih absolut, persentil 90 | 9,9% | 14,9% |
+| Selisih ≤10% / >25% | 62 / 5 | 62 / 5 |
 | Kecepatan pada pantulan palsu | 5 | 5 |
 | Kecepatan saat ORACLE `null` | 2 | 2 |
-| Sebaran ORACLE (p10 / median / p90 / maks) | 73,2 / 116,9 / 186,0 / 217,7 | 71,4 / 116,5 / 186,1 / 216,8 |
-| Sebaran pipeline (p10 / median / p90 / maks) | 82,3 / 116,9 / 180,0 / 217,6 | 83,2 / 116,7 / 179,8 / 216,8 |
+| Sebaran ORACLE (p10 / median / p90 / maks) | 73,2 / 116,9 / 186,0 / 217,7 | sama |
+| Sebaran pipeline (p10 / median / p90 / maks) | 84,3 / 114,2 / 187,2 / 217,6 | 82,3 / 116,9 / 180,0 / 217,6 |
 
-Alasan ORACLE `null` (640): tidak ada pasangan pukulan 8, tidak ada pemain 2, tidak menyeberang net 1.
+Alasan ORACLE `null`: tidak ada pasangan pukulan 8, tidak ada pemain 2, tidak menyeberang net 1.
 
-### Selisih besar: pukulan terpilih terlambat
+### Selisih besar: pukulan terlambat
 
-| Klip | Pukulan label | Pukulan pipeline | ORACLE | Pipeline | Selisih |
+| Klip | Pukulan label | Pukulan `score` | ORACLE | `score` | `newest` |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| game5/Clip7 | 57 | 74 | 66,1 | 133,0 | +101% |
-| game2/Clip7 | 29 | 39 | 73,2 | 122,3 | +67% |
-| game5/Clip4 | 154 | 160 | 116,0 | 166,2 | +43% |
-| game5/Clip15 | 41 | 48 | 70,2 | 94,3 | +34% |
-| game5/Clip9 | 41 | 46 | 80,7 | 103,4 | +28% |
+| game5/Clip7 | 57 | 74 | 66,1 | 133,0 (+101%) | 133,0 |
+| game5/Clip4 | 154 | 160 | 116,0 | 166,2 (+43%) | 166,2 |
+| game5/Clip15 | 41 | 48 | 70,2 | 94,3 (+34%) | 94,3 |
+| game2/Clip7 | 29 | 35 | 73,2 | 96,4 (+32%) | 122,3 (+67%) |
+| game5/Clip9 | 41 | 46 | 80,7 | 103,4 (+28%) | 103,4 |
 
-Model pukulan kadang menembak beberapa kali di sekitar satu pukulan, misalnya [29, 35, 39] untuk pukulan label 29. Kadang model hanya mendeteksi frame yang terlambat, misalnya 46 untuk label 41. Pada label, dua pukulan berbeda selalu berjarak minimal 18 frame.
-
-Dua perbaikan diuji offline dengan posisi TrackNet. Keduanya **tidak** dipakai:
-
-- **Mencari titik balik arah lintasan sebelum pukulan.** Hasilnya lebih buruk: pukulan tepat (±1 frame) turun dari 76/102 menjadi 64–73/102. Di gambar, arah bola tidak berbalik bersih karena perspektif dan bola tertutup pemain.
-- **Menggabungkan pukulan yang berjarak ≤6–12 frame lalu mengambil yang paling awal.** Perbaikannya hanya 60→62 dari 75, sementara pukulan yang terlalu awal bertambah.
-
-Kedua percobaan memakai data uji. Aturan yang dipilih dari data uji akan membuat angka uji tidak jujur, sehingga perbaikan berikutnya harus disetel pada game4 terlebih dahulu.
+Model pukulan kadang menembak beberapa kali di sekitar satu pukulan, misalnya [29, 35, 39] untuk pukulan label 29. Detektor hanya menggabungkan kandidat yang frame-nya persis berurutan. Kadang model hanya mendeteksi frame yang terlambat, misalnya 46 untuk label 41. Kasus kedua tidak dapat diperbaiki dengan urutan kandidat. Pada label, dua pukulan berbeda selalu berjarak minimal 18 frame.
 
 ### Cakupan yang hilang
 
-Dari 30 pantulan yang memiliki kecepatan ORACLE tetapi tidak mendapat kecepatan pipeline:
+Dari 32 pantulan yang memiliki kecepatan ORACLE tetapi tidak mendapat kecepatan pipeline (`score`):
 
 | Penyebab | Jumlah |
 | --- | ---: |
 | Pantulan tidak terdeteksi | 17 |
 | Tidak ada pasangan pukulan (pukulan terlewat, atau ada pantulan palsu di antaranya) | 10 |
+| Tidak menyeberang net | 3 |
 | Tidak ada pemain di dekat bola | 2 |
-| Tidak menyeberang net | 1 |
 
-Cakupan terutama dibatasi oleh deteksi pantulan dan pukulan, bukan oleh deteksi orang.
+Cakupan terutama dibatasi oleh deteksi pantulan dan pukulan, bukan oleh deteksi orang. Dua kasus "tidak menyeberang net" yang baru pada `score` (game5/Clip10 dan game5/Clip12) terjadi karena pukulan berskor tertinggi adalah pukulan lawan dari sebelum pantulan yang tidak terdeteksi. Pasangan itu ditolak syarat 3, sehingga hasilnya `null`, bukan angka salah. Pada game4, `newest` ditolak syarat 3 pada dua pantulan yang lolos pada `score`, sedangkan `score` ditolak pada satu pantulan yang lolos pada `newest`.
 
-### Titik awal kaki vs posisi bola
+## Pemilihan aturan urutan pukulan
 
-Pada ORACLE, kecepatan dengan titik awal dari proyeksi posisi bola berbeda dengan median 22,2 km/jam dari versi kaki (persentil 90: 35,5; n=87). Arahnya mengikuti geometri. Proyeksi bola di udara jatuh lebih jauh dari kamera daripada posisi sebenarnya, sehingga:
+Semua percobaan berikut memakai posisi TrackNet dan model yang sama.
 
-| Pemukul | n | Bola > kaki | Bola < kaki | Median beda |
+**Percobaan yang tidak dipakai** (diuji offline pada split uji pada 7 Desember, sebelum game4 tersedia):
+
+- **Mencari titik balik arah lintasan sebelum pukulan.** Hasilnya lebih buruk: pukulan tepat (±1 frame) turun dari 76/102 menjadi 64–73/102. Di gambar, arah bola tidak berbalik bersih karena perspektif dan bola tertutup pemain.
+- **Menggabungkan pukulan yang berjarak ≤6–12 frame lalu mengambil yang paling awal.** Perbaikannya hanya 60→62 dari 75, sementara pukulan yang terlalu awal bertambah.
+
+Karena memakai data uji, kedua hasil tersebut hanya dipakai sebagai alasan untuk tidak mengubah metode.
+
+**Aturan yang dipakai: skor tertinggi.** Pemilihannya mengikuti tiga langkah.
+
+1. **Simulasi pada game4, tanpa cek pemain (n=36 pasangan).** Dibanding aturan awal, selisih waktu terbang >25% turun dari 9 menjadi 6. Pada 9 pasangan yang pilihannya berubah, aturan baru lebih baik pada 8 dan lebih buruk pada 1 (uji tanda p=0,039). Varian "klaster 10 frame lalu skor" juga baik (7 lawan 0), tetapi memiliki satu parameter yang dipilih dari lima nilai. Karena itu aturan tanpa parameter yang dipilih.
+2. **Kriteria ditetapkan sebelum evaluasi lengkap.** Aturan baru dipakai bila, pada evaluasi game4 dengan cek pemain, selisih >25% lebih sedikit dan cakupan tidak turun lebih dari 2 poin. Split uji hanya dilaporkan.
+3. **Evaluasi lengkap.** Kriteria terpenuhi:
+
+| Game4 (validation) | `score` | `newest` |
+| --- | ---: | ---: |
+| Cakupan terhadap ORACLE | 28/40 (70,0%) | 28/40 (70,0%) |
+| Pukulan pipeline = pukulan label (±3 frame) | 89,3% | 71,4% |
+| Selisih absolut, median | 5,3% | 6,7% |
+| Selisih absolut, persentil 90 | 18,0% | 37,4% |
+| Selisih ≤10% / >25% | 23 / 2 | 19 / 4 |
+| Kecepatan pada pantulan palsu | 2 | 2 |
+
+Simulasi split uji yang dijalankan sekali setelah aturan dikunci menunjukkan efek kecil: 4 pasangan lebih baik dan 2 lebih buruk (p=0,69). Hasil evaluasi lengkap split uji ada pada bagian Hasil.
+
+## Titik awal kaki vs posisi bola
+
+Pada ORACLE split uji, kecepatan dengan titik awal dari proyeksi posisi bola berbeda dengan median 22,2 km/jam dari versi kaki (persentil 90: 35,5; n=87). Pada game4 bedanya lebih besar (median 38,1 km/jam; n=32). Arahnya mengikuti geometri. Proyeksi bola di udara jatuh lebih jauh dari kamera daripada posisi sebenarnya, sehingga:
+
+| Pemukul (split uji) | n | Bola > kaki | Bola < kaki | Median beda |
 | --- | ---: | ---: | ---: | ---: |
 | Sisi jauh | 55 | 42 | 13 | +21,1 km/jam |
 | Sisi dekat | 32 | 0 | 32 | −16,2 km/jam |
@@ -132,7 +157,7 @@ Tidak ada kecepatan terukur di dataset, sehingga nilai hanya dapat dibandingkan 
 - Rata-rata kecepatan forehand ATP sekitar 75 mph (≈121 km/jam), [ATP Tour](https://www.atptour.com/en/news/forehand). Nilai ini adalah kecepatan setelah lepas raket.
 - Bola melambat sepanjang lintasan. Pada analisis servis Sampras, servis yang lepas raket sekitar 120 mph tinggal sekitar 87 mph sebelum memantul, [Tennisplayer.net](https://media.tennisplayer.net/members/mystheavyball/john_yandell/ball_speed_pro_tennis/ball_speed_pro_tennis_page1.html).
 
-Median kecepatan ORACLE 117 km/jam (campuran servis dan groundstroke) berada pada rentang yang masuk akal secara kasar. Nilai tertinggi 205–218 km/jam berasal dari waktu terbang 8–10 frame (servis). Dengan resolusi 30 fps, selisih satu frame sudah mengubah hasil sekitar 10–12%, sehingga nilai tertinggi kemungkinan sedikit berlebih. Sebanyak 17 dari 101 pantulan ORACLE memiliki waktu terbang ≤12 frame.
+Median kecepatan ORACLE 117 km/jam pada split uji dan 134 km/jam pada game4 (campuran servis dan groundstroke) berada pada rentang yang masuk akal secara kasar. Nilai tertinggi 205–218 km/jam pada split uji berasal dari waktu terbang 8–10 frame (servis). Dengan resolusi 30 fps, selisih satu frame sudah mengubah hasil sekitar 10–12%, sehingga nilai tertinggi kemungkinan sedikit berlebih. Sebanyak 17 dari 101 pantulan ORACLE memiliki waktu terbang ≤12 frame.
 
 ## Keterbatasan
 
@@ -140,25 +165,29 @@ Median kecepatan ORACLE 117 km/jam (campuran servis dan groundstroke) berada pad
 2. **Resolusi waktu 1 frame.** Pada 30 fps, waktu terbang pendek seperti servis memiliki ketidakpastian ±10–12%. Video 60 fps mengurangi separuhnya.
 3. **Jarak di bidang tanah.** Lintasan 3D bola sedikit lebih panjang, sehingga nilai cenderung sedikit lebih rendah dari rata-rata kecepatan 3D.
 4. **Pemilihan pemukul.** Pemukul adalah orang terdekat ke bola. Pada ganda, pemain net yang dekat lintasan dapat terpilih.
-5. **Model pantulan default app berbeda dengan evaluasi ini.** Evaluasi memakai model yang dilatih ulang (threshold 0,35), sedangkan default `CATBOOST_BOUNCE_MODEL` masih model pretrained yang terpapar data uji.
-6. **Bobot model tidak masuk git.** `models/ctb_hit_split_train.cbm` harus disalin ke `models/` di server. Tanpa file itu, upload memakai metode lama dengan peringatan.
-7. **Video kamera HP belum teruji.** [Laporan 03](03-uji-video-hp-test-up-01.md) menunjukkan lapangan belum terdeteksi pada video potret WhatsApp.
+5. **Data pemilihan aturan kecil.** Game4 hanya memberi 36–40 pasangan, dan posisi bolanya memakai backend `openvino_int8`, berbeda dari split uji.
+6. **Model pantulan default app berbeda dengan evaluasi ini.** Evaluasi memakai model yang dilatih ulang (threshold 0,35), sedangkan default `CATBOOST_BOUNCE_MODEL` masih model pretrained yang terpapar data uji.
+7. **Bobot model tidak masuk git.** `models/ctb_hit_split_train.cbm` harus disalin ke `models/` di server. Tanpa file itu, upload memakai metode lama dengan peringatan.
+8. **Video kamera HP belum teruji.** [Laporan 03](03-uji-video-hp-test-up-01.md) menunjukkan lapangan belum terdeteksi pada video potret WhatsApp.
 
 ## Rekomendasi
 
 1. Frontend memberi label "Kecepatan rata-rata (pukulan → pantulan)" dan menampilkan `null` sebagai "–", bukan 0.
 2. Salin `models/ctb_hit_split_train.cbm` ke server dan cek `pipeline.speed_method` = `avg_hit_to_bounce` pada hasil pertama.
-3. Perbaiki pemilihan frame pukulan dan waktu sub-frame (perpotongan lintasan sebelum dan sesudah pantulan). Setel di game4, lalu ukur ulang di split uji.
-4. Siapkan referensi terukur (D05), misalnya radar atau video 60 fps dengan jarak yang diketahui.
-5. Sarankan perekaman 60 fps bila kecepatan servis penting.
-6. Putuskan model pantulan default app: model dilatih ulang (threshold 0,35) atau tetap pretrained.
+3. Bila syarat 3 (menyeberang net) menolak kandidat, coba kandidat berikutnya. Di antara pantulan yang memiliki kecepatan ORACLE, perubahan ini menyasar 3 pantulan pada split uji dan 1 pada game4. Pilih pada game4, lalu laporkan split uji.
+4. Perbaiki deteksi pukulan yang terlambat (4 dari 5 selisih >25%) dan waktu sub-frame (perpotongan lintasan sebelum dan sesudah pantulan). Setel di game4, lalu ukur ulang di split uji.
+5. Siapkan referensi terukur (D05), misalnya radar atau video 60 fps dengan jarak yang diketahui.
+6. Sarankan perekaman 60 fps bila kecepatan servis penting.
+7. Putuskan model pantulan default app: model dilatih ulang (threshold 0,35) atau tetap pretrained.
 
 ## Reproduksi
 
 ```
 python -m unittest discover -s tests
 python tools\train_bounce_catboost.py <Dataset> <game1> --event hit --tune-threshold
-python tools\eval_speed.py <Dataset> --split test --track-csv eval_output\frames_tracknet.csv
+python tools\eval_tracknet.py <Dataset> --split validation --max-clips 0 --detectors tracknet --bounce catboost --tracker none --out eval_output\val
+python tools\eval_speed.py <Dataset> --split validation --track-csv eval_output\val\frames_tracknet.csv --out eval_output\speed_val
+python tools\eval_speed.py <Dataset> --split test --track-csv eval_output\frames_tracknet.csv --out eval_output\speed_test
 ```
 
-Hasil: `eval_output/speed/summary.json` dan `eval_output/speed/pairs.csv` (tidak masuk git).
+Hasil ada di `eval_output/` (tidak masuk git).

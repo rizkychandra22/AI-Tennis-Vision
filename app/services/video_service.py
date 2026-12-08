@@ -144,11 +144,11 @@ class VideoService:
             return str(uuid.uuid4())
 
     @staticmethod
-    def _detect_hits(track: Track) -> List[Tuple[int, float, float]]:
-        """Momen pukulan dari lintasan bola (CatBoost, dilatih di game split train)."""
+    def _detect_hits(track: Track) -> List[Tuple[int, float, float, float]]:
+        """Momen pukulan dari lintasan bola (CatBoost, dilatih di game split train): (frame, x, y, skor)."""
         from app.vision.bounce_catboost import CatBoostBounceDetector
         det = CatBoostBounceDetector(settings.VIDEO_HIT_MODEL, threshold=settings.VIDEO_HIT_THRESHOLD)
-        return det.detect(track)
+        return det.detect_scored(track)
 
     @staticmethod
     def _make_person_detector():
@@ -173,10 +173,12 @@ class VideoService:
             return None, {"hits_detected": 0, "hits_paired": 0, "hits_with_player": 0}
 
     def _match_hits(self, cap, track: Track, bounce_frames: List[int], fps: float, info: Dict[str, int]):
-        from app.vision.hit_speed import ball_window, choose_hit, feet_point, hit_candidates
+        from app.vision.hit_speed import ball_window, choose_hit, feet_point, hit_candidates, rank_by_score
         hits = self._detect_hits(track)
         persons = self._make_person_detector()
-        hit_frames = sorted({int(f) for f, _, _ in hits})
+        # (frame, x, y, skor); tanpa skor -> 0 (urutan jadi yang paling baru dulu)
+        hit_scores = {int(h[0]): float(h[3]) if len(h) > 3 else 0.0 for h in hits}
+        hit_frames = sorted(hit_scores)
         info["hits_detected"] = len(hit_frames)
         cands = hit_candidates(hit_frames, bounce_frames, fps,
                                settings.VIDEO_HIT_MIN_FLIGHT_S, settings.VIDEO_HIT_MAX_FLIGHT_S)
@@ -192,7 +194,7 @@ class VideoService:
 
         out = {}
         for b_frame, hs in cands.items():
-            chosen = choose_hit(hs, persons_at, lambda f: ball_window(track, f))
+            chosen = choose_hit(rank_by_score(hs, hit_scores), persons_at, lambda f: ball_window(track, f))
             if chosen is not None:  # nggak ada pemain di dekat bola -> pukulan palsu / nggak yakin -> speed null
                 h_frame, box = chosen
                 out[b_frame] = (h_frame, feet_point(box))
