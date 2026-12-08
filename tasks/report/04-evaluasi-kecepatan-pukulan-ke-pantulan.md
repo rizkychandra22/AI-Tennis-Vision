@@ -1,6 +1,6 @@
 # Laporan Evaluasi Kecepatan Pukulan ke Pantulan (M04)
 
-Tanggal: **7 Desember 2026**, revisi **8 Desember 2026** (urutan pemilihan pukulan)  
+Tanggal: **7 Desember 2026**, revisi **8 Desember 2026** (urutan pemilihan pukulan) dan **9 Desember 2026** (percobaan fallback net)  
 Penyusun: **Prima Pratama** (jalur video rekaman/upload)  
 Ruang lingkup: metode kecepatan jalur upload. Aturan dipilih pada game4 (validation), lalu dilaporkan pada split uji TrackNet (game2 dan game5; 23 klip, 112 pantulan berlabel). Dataset TrackNet **tidak** memiliki kecepatan terukur, sehingga laporan ini mengukur konsistensi pipeline terhadap ORACLE (metode yang sama dengan masukan dari label), bukan akurasi terhadap kecepatan sebenarnya. Kriteria M04 "bandingkan dengan referensi terukur" belum terpenuhi dan menunggu D05.
 
@@ -12,6 +12,7 @@ Ruang lingkup: metode kecepatan jalur upload. Aturan dipilih pada game4 (validat
 - **Penyebab selisih besar:** semua selisih >25% berasal dari frame pukulan yang terlambat. Pada 4 dari 5 kasus, model pukulan tidak mendeteksi pukulan aslinya sama sekali.
 - **Kecepatan pada pantulan palsu:** 5 kecepatan muncul pada pantulan yang tidak ada di label.
 - **Revisi 8 Desember:** kandidat pukulan dicoba dari skor model tertinggi, bukan dari yang paling baru. Aturan ini dipilih pada game4 dengan kriteria yang ditetapkan sebelum evaluasi. Pada game4, selisih >25% turun dari 4 menjadi 2 dengan cakupan tetap. Pada split uji, median selisih turun dari 1,9% menjadi 1,1% dan persentil 90 turun dari 14,9% menjadi 9,9%, tetapi cakupan turun 2 pantulan.
+- **Percobaan 9 Desember tidak dipakai:** mencoba kandidat pukulan berikutnya bila kandidat pertama tidak menyeberang net. Di game4, satu-satunya pantulan yang terselamatkan justru mendapat angka salah (−31%), sehingga `null` dipertahankan.
 - **Pilihan titik awal:** titik awal dari kaki pemain dipakai karena proyeksi posisi bola di udara bias sistematis. Bila titik awal memakai proyeksi bola, kecepatan pukulan pemain dekat selalu lebih rendah (32 dari 32 kasus) dan pukulan pemain jauh umumnya lebih tinggi (42 dari 55 kasus).
 - **Ukuran YOLO orang:** 640 sudah cukup. Pada evaluasi 7 Desember, hasil 1280 praktis sama, sehingga default `VIDEO_PERSON_IMGSZ=640`.
 
@@ -49,7 +50,7 @@ Perintah: `python tools\train_bounce_catboost.py <dataset> --event hit --tune-th
 | --- | --- |
 | Data uji | Split uji TrackNet: game2 dan game5, 23 klip, 4.186 frame, 30 fps, 112 pantulan dan 116 pukulan berlabel |
 | Data pemilihan aturan | Game4 (validation): 7 klip, 2.238 frame. Lapangan gagal di game4/Clip6 (pergeseran pojok 22,97 px > batas 15 px), sehingga 6 klip dipakai |
-| Kode | `main` 477f898 (PR #14) + revisi urutan pukulan pada laporan ini |
+| Kode | `main` 78fc7ba (PR #14 dan #15) |
 | Posisi bola | `--tracker none` dari [`eval_tracknet.py`](../../tools/eval_tracknet.py). Uji: `eval_output/frames_tracknet.csv`, backend `openvino` (sama dengan [laporan 02](02-evaluasi-deteksi-bola-dan-pantulan.md)). Game4: `eval_output/val/frames_tracknet.csv`, backend `openvino_int8` (F1 bola 96,6%) |
 | Pukulan | `ctb_hit_split_train.cbm` threshold 0,15 (SHA-256 `e247135e…`) |
 | Pantulan | `ctb_bounce_split_train.cbm` threshold 0,35 (SHA-256 `2473fe0e…`), model yang dilatih ulang tanpa data uji. **Bukan** default app (`ctb_regr_bounce.cbm`, terpapar data uji) |
@@ -139,6 +140,16 @@ Karena memakai data uji, kedua hasil tersebut hanya dipakai sebagai alasan untuk
 
 Simulasi split uji yang dijalankan sekali setelah aturan dikunci menunjukkan efek kecil: 4 pasangan lebih baik dan 2 lebih buruk (p=0,69). Hasil evaluasi lengkap split uji ada pada bagian Hasil.
 
+**Percobaan yang tidak dipakai (9 Desember): coba kandidat berikutnya bila syarat 3 menolak.** Alasannya, pukulan dari pemain yang satu sisi dengan pantulan tidak mungkin menjadi penyebab pantulan itu. Kriteria ditetapkan sebelum evaluasi: dipakai bila pada game4 cakupan tidak turun, serta selisih >25% dan kecepatan pada pantulan palsu tidak bertambah. Kriteria tidak terpenuhi:
+
+| Game4 (validation) | Dengan fallback | Tanpa fallback (dipakai) |
+| --- | ---: | ---: |
+| Cakupan terhadap ORACLE | 29/40 (72,5%) | 28/40 (70,0%) |
+| Selisih >25% | 3 | 2 |
+| Kecepatan pada pantulan palsu | 2 | 2 |
+
+Satu-satunya pantulan game4 yang berubah (game4/Clip7, pantulan 440) mendapat 93,9 km/jam dari pukulan frame 406, sedangkan ORACLE 135,4 km/jam dari pukulan label 418 (−31%). Pukulan 418 tidak ada di antara kandidat pipeline. Pada split uji, yang hanya dilaporkan, fallback mengubah 3 pantulan. Dua menjadi benar (+9% dan −2%), sedangkan satu adalah pantulan palsu yang kini mendapat kecepatan. Akibatnya cakupan uji naik dari 68,3% menjadi 70,3%, selisih >25% tetap 5, dan kecepatan pada pantulan palsu naik dari 5 menjadi 6. Sekitar separuh pantulan yang terselamatkan mendapat angka salah, sehingga `null` dipertahankan.
+
 ## Titik awal kaki vs posisi bola
 
 Pada ORACLE split uji, kecepatan dengan titik awal dari proyeksi posisi bola berbeda dengan median 22,2 km/jam dari versi kaki (persentil 90: 35,5; n=87). Pada game4 bedanya lebih besar (median 38,1 km/jam; n=32). Arahnya mengikuti geometri. Proyeksi bola di udara jatuh lebih jauh dari kamera daripada posisi sebenarnya, sehingga:
@@ -174,7 +185,7 @@ Median kecepatan ORACLE 117 km/jam pada split uji dan 134 km/jam pada game4 (cam
 
 1. Frontend memberi label "Kecepatan rata-rata (pukulan → pantulan)" dan menampilkan `null` sebagai "–", bukan 0.
 2. Salin `models/ctb_hit_split_train.cbm` ke server dan cek `pipeline.speed_method` = `avg_hit_to_bounce` pada hasil pertama.
-3. Bila syarat 3 (menyeberang net) menolak kandidat, coba kandidat berikutnya. Di antara pantulan yang memiliki kecepatan ORACLE, perubahan ini menyasar 3 pantulan pada split uji dan 1 pada game4. Pilih pada game4, lalu laporkan split uji.
+3. Untuk menaikkan cakupan, perbaiki deteksi pantulan dan pukulan, bukan aturan pasangan. Pantulan yang tidak terdeteksi adalah penyebab terbesar cakupan hilang (17 dari 32). Mencoba kandidat berikutnya saat syarat 3 menolak sudah diuji dan tidak dipakai.
 4. Perbaiki deteksi pukulan yang terlambat (4 dari 5 selisih >25%) dan waktu sub-frame (perpotongan lintasan sebelum dan sesudah pantulan). Setel di game4, lalu ukur ulang di split uji.
 5. Siapkan referensi terukur (D05), misalnya radar atau video 60 fps dengan jarak yang diketahui.
 6. Sarankan perekaman 60 fps bila kecepatan servis penting.
