@@ -48,7 +48,7 @@ Kriteria selesai: court dideteksi dari gambar pada skenario uji, kalibrasi dapat
 
 Prioritas: P1. Dependensi: B01, B05, M03; referensi pengukuran D05.
 
-Status: **sebagian (upload)**. Jalur upload melaporkan kecepatan rata-rata dari kaki pemain yang memukul ke titik pantulan di bidang lapangan (`speed_method: avg_hit_to_bounce`). Pada split uji TrackNet, pipeline memberi kecepatan pada 70,3% pantulan yang memiliki kecepatan ORACLE, dengan median selisih 1,9%. Belum ada referensi terukur; lihat [laporan 04](report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md). Jalur live belum berubah.
+Status: **sebagian (upload)**. Jalur upload melaporkan kecepatan rata-rata dari kaki pemain yang memukul ke titik pantulan di bidang lapangan (`speed_method: avg_hit_to_bounce`). Pada split uji TrackNet, pipeline memberi kecepatan pada 68,3% pantulan yang memiliki kecepatan ORACLE, dengan median selisih 1,1% (urutan pemilihan pukulan dipilih pada game4). Belum ada referensi terukur; lihat [laporan 04](report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md). Jalur live belum berubah.
 
 - [x] Putuskan besaran yang dilaporkan: kecepatan proyeksi bidang, kecepatan saat kontak, atau estimasi ruang dengan model tambahan. Upload: kecepatan rata-rata bidang dari pukulan ke pantulan (keputusan diserahkan ke jalur upload oleh pemilik frontend/live).
 - [x] Dokumentasikan asumsi geometri, waktu, smoothing, dan batas validitas. [Laporan 04](report/04-evaluasi-kecepatan-pukulan-ke-pantulan.md) dan [video-api](../docs/video-api.md).
