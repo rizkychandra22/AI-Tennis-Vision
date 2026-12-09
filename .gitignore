@@ -22,15 +22,15 @@ ENV/
 datasets/**/.download.lock
 
 # Model weights & binary checkpoints (CRITICAL)
-models/*
 !models/.gitkeep
-*.pt
+# models/*
+# *.pt
+# *.cbm
 *.pth
 *.onnx
 *.engine
 *.bin
 *.weights
-*.cbm
 *.pkl
 *.h5
 runs/
