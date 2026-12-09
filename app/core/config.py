@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Directories
     UPLOAD_DIR: str = "data/uploads"
     RESULTS_DIR: str = "data/results"
+    JOB_STORE_PATH: str = "data/jobs.sqlite3"
+    JOB_STALE_AFTER_SECONDS: int = 180
     MODELS_DIR: str = "models"
 
     # Model & Vision

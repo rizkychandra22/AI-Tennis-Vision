@@ -62,6 +62,8 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `API_STR` | `/api/v1` | Prefix endpoint fitur |
 | `UPLOAD_DIR` | `data/uploads` | File input |
 | `RESULTS_DIR` | `data/results` | JSON hasil |
+| `JOB_STORE_PATH` | `data/jobs.sqlite3` | Registry status job upload; arahkan ke persistent disk production |
+| `JOB_STALE_AFTER_SECONDS` | `180` | Heartbeat tanpa progres sebelum job `processing` dipulihkan setelah worker mati |
 | `MODELS_DIR` | `models` | Bobot model lokal |
 | `YOLO_MODEL_NAME` | `yolov8n.pt` | Nama bobot default |
 | `BALL_CONF_THRESHOLD` | `0.35` | Threshold YOLO |
@@ -87,6 +89,8 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `CORS_ORIGINS` | localhost, 127.0.0.1, string subdomain Vercel, dan `*` | Konfigurasi masih permisif; belum kebijakan deployment final |
 
 `.env` dibaca sebagai UTF-8 dan field tambahan diabaikan. Environment proses dapat menimpa `.env`. Gunakan boolean seperti `true`/`false` untuk `DEBUG`; nilai `release` pernah menyebabkan validasi settings gagal. Jangan menyimpan token atau isi `.env` dalam dokumentasi/commit.
+
+Untuk satu instance backend di production, arahkan `UPLOAD_DIR`, `RESULTS_DIR`, dan `JOB_STORE_PATH` ke persistent disk yang sama. Jika direktori tersebut ephemeral, deploy/restart tetap dapat menghapus upload, JSON hasil, dan registry SQLite. Registry SQLite lokal ini tidak ditujukan untuk beberapa instance backend dengan disk terpisah; deployment horizontal/serverless memerlukan database dan queue bersama.
 
 String `https://*.vercel.app` pada daftar origin tidak merupakan konfigurasi regex. Kebijakan origin dan credentials perlu ditetapkan secara eksplisit pada task B06.
 

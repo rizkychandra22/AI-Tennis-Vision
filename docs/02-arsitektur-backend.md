@@ -74,8 +74,9 @@ Fokus pengembangan bersama asisten mengikuti jalur live. Pembagian ini tidak men
 ## Penyimpanan dan lifecycle
 
 - Upload disimpan sebagai `data/uploads/<uuid>.<ext>`. UUID file upload dipakai sebagai `job_id` dan `video_id` hasil. Nama asli upload ada di `pipeline.original_filename`. File upload dihapus setelah job selesai/gagal kecuali `KEEP_UPLOADS=true`.
-- Hasil video disimpan di `data/results/<video_id>.json` dan cache proses. Hasil yang hanya ada di memori hilang saat restart; file JSON dapat dibaca ulang jika penulisannya berhasil.
-- JSON hasil ditulis atomik (file sementara lalu `os.replace`). Kegagalan simpan diteruskan sehingga job menjadi `failed`. Daftar hasil dibaca dari isi `RESULTS_DIR`; belum ada database, indeks, atau kebijakan retensi. Status job hanya di memori proses.
+- Hasil video disimpan di `data/results/<video_id>.json` dan cache proses. JSON dapat dibaca ulang jika penulisannya berhasil.
+- Status job upload disimpan pada SQLite `JOB_STORE_PATH` (default `data/jobs.sqlite3`) agar bisa dibaca proses API lain pada instance yang sama dan dipulihkan setelah restart. Job selesai dipulihkan dari JSON hasil; job aktif dengan heartbeat kedaluwarsa dijadwalkan ulang jika upload masih ada. Ketiga lokasi data harus berada pada persistent disk. SQLite lokal bukan storage bersama untuk beberapa mesin; horizontal scaling membutuhkan database dan queue eksternal.
+- JSON hasil ditulis atomik (file sementara lalu `os.replace`). Kegagalan simpan diteruskan sehingga job menjadi `failed`. Daftar hasil dibaca dari isi `RESULTS_DIR`; kebijakan retensi belum tersedia.
 - Sesi live dan peer connection disimpan dalam memori proses. `close_session` menandai sesi tidak aktif; bukan menghapus seluruh state.
 - `LiveService` adalah singleton pengelola registry, tetapi setiap koneksi memiliki `LiveStreamState` dan `VisionPipeline` sendiri. State aktif dibuang saat disconnect, idle 60 detik, atau shutdown. Model detector saat ini dibuat bersama pipeline sesi; biaya memori dan throughput beberapa pipeline perlu diukur pada V02/V03.
 - Inisialisasi service/pipeline terjadi melalui import modul dan dapat memuat YOLO. Saat bobot lokal tidak ditemukan, library dapat mencoba mengambil model default.

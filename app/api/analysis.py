@@ -1,6 +1,7 @@
 import json
 import os
 import uuid
+from datetime import datetime
 from typing import List, Optional, Tuple
 
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
@@ -106,7 +107,11 @@ def create_analysis_job(
     corners = _parse_corners(calibration_corners)
     mode = _parse_game_mode(game_mode)
     path = _save_upload(file)
-    return job_service.submit(path, file.filename, corners, mode)
+    try:
+        return job_service.submit(path, file.filename, corners, mode)
+    except Exception:
+        _remove_upload(path)
+        raise
 
 
 @router.get("/jobs/{job_id}", response_model=AnalysisJobStatus)
@@ -114,7 +119,31 @@ def get_analysis_job(job_id: str):
     """Status job: queued | processing | done | failed, plus progres (0-1) dan perkiraan sisa waktu."""
     job = job_service.get(job_id)
     if not job:
-        raise HTTPException(status_code=404, detail=f"Job {job_id} tidak ditemukan (atau server sudah restart).")
+        # Job state can be missing after a deployment or a storage reset even if
+        # the completed analysis JSON is still present on the persistent volume.
+        result = analysis_service.get_result(job_id)
+        if result is not None:
+            pipeline = result.pipeline or {}
+            created_at = pipeline.get("created_at") or datetime.now().astimezone().isoformat(timespec="seconds")
+            return AnalysisJobStatus(
+                job_id=job_id,
+                status="done",
+                filename=pipeline.get("original_filename") or result.filename,
+                created_at=created_at,
+                started_at=None,
+                finished_at=created_at,
+                frames_done=result.total_frames,
+                total_frames=result.total_frames,
+                progress=1.0,
+                eta_seconds=0.0,
+                queue_position=None,
+                error=None,
+                result_url=f"{settings.API_STR}/analysis/result/{job_id}",
+            )
+        raise HTTPException(
+            status_code=404,
+            detail=f"Job {job_id} tidak ditemukan. Statusnya tidak tersimpan dan hasil analisis belum tersedia.",
+        )
     return job
 
 

@@ -10,8 +10,14 @@ GET  /jobs/{job_id}   (polling tiap 2-5 detik)                  -> {status, prog
 GET  /result/{job_id} (setelah status == "done")                -> hasil lengkap (VideoAnalysisResponse)
 ```
 
-`job_id` == `video_id` hasil akhirnya. Status job disimpan di memori server: kalau server restart,
-job yang belum selesai hilang (hasil yang sudah selesai tetap ada di `GET /results`).
+`job_id` == `video_id` hasil akhirnya. Status job disimpan di SQLite `JOB_STORE_PATH` (default
+`data/jobs.sqlite3`). Job selesai dapat dipulihkan dari JSON hasil. Job `processing` dengan heartbeat
+kedaluwarsa dijadwalkan ulang jika file upload masih tersedia.
+
+Untuk production satu instance, arahkan `JOB_STORE_PATH`, `UPLOAD_DIR`, dan `RESULTS_DIR` ke persistent
+disk yang sama. Tanpa persistent disk, restart/deploy dapat menghapus state dan file. SQLite lokal tidak
+untuk beberapa instance backend dengan disk terpisah; deployment horizontal/serverless memerlukan database
+dan queue bersama.
 
 ### `POST /jobs`
 Form-data:
