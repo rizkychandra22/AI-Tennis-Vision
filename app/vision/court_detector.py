@@ -225,6 +225,7 @@ def auto_calibrate(video_path: str, detector: CourtDetector, samples: int = 5) -
     cap = cv2.VideoCapture(video_path)
     corners_all, errs = [], []
     try:
+        cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
         n = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         idxs = sorted(set(np.linspace(0, max(n - 1, 0), num=max(1, samples)).astype(int).tolist()))
         for idx in idxs:

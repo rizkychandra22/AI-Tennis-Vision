@@ -252,6 +252,8 @@ class VideoService:
 
         cap = cv2.VideoCapture(video_path)
         try:
+            # Match the orientation shown by video players for phone recordings.
+            cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
             return self._analyze_capture(cap, video_path, custom_corners, progress_cb, original_filename,
                                          t_start, warnings, game_mode)
         finally:

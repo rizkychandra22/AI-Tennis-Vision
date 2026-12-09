@@ -51,6 +51,7 @@ def draw_overlay(video_path, res, out_dir: Path, stem: str, trail=12):
     calib = (res.pipeline or {}).get("calibration")
 
     cap = cv2.VideoCapture(str(video_path))
+    cap.set(cv2.CAP_PROP_ORIENTATION_AUTO, 1)
     fps = cap.get(cv2.CAP_PROP_FPS) or res.fps or 30.0
     w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
