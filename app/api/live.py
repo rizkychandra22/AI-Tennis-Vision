@@ -4,9 +4,9 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from typing import List
 from pydantic import BaseModel
 from app.schemas.live import LiveFrameTelemetry, CalibrationRequest, SessionInfo
-from app.services.live_service import live_service
-from app.streaming.session_manager import session_manager
-from app.streaming.webrtc import webrtc_manager
+from app.services.adapters.live.service import live_service
+from app.services.adapters.live.session_manager import session_manager
+from app.services.adapters.live.webrtc import webrtc_manager
 
 router = APIRouter()
 LIVE_SESSION_IDLE_TIMEOUT_SECONDS = 60

@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.api.router import api_router
-from app.services.live_service import live_service
-from app.streaming.session_manager import session_manager
+from app.services.adapters.live.service import live_service
+from app.services.adapters.live.session_manager import session_manager
 
 # Ensure runtime directories exist
 os.makedirs(settings.UPLOAD_DIR, exist_ok=True)

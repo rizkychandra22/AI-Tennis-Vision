@@ -1,0 +1,1 @@
+"""Uploaded video source adapter."""
