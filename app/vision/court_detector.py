@@ -15,6 +15,7 @@ from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
+from app.vision.frame_transform import model_point_to_source, to_landscape_model_frame
 
 logger = logging.getLogger(__name__)
 
@@ -182,7 +183,7 @@ class CourtDetector:
         """Output model: 15 heatmap (sigmoid) ukuran 360x640."""
         import torch
 
-        img = cv2.resize(frame, (IN_W, IN_H))
+        img, _ = to_landscape_model_frame(frame, IN_W, IN_H)
         inp = torch.from_numpy(np.rollaxis(img.astype(np.float32) / 255.0, 2, 0)).unsqueeze(0).to(self.device)
         with torch.no_grad():
             out = self.model(inp)[0].reshape(15, IN_H, IN_W)
@@ -190,16 +191,17 @@ class CourtDetector:
 
     def detect(self, frame: np.ndarray) -> Optional[Dict]:
         """Return dict {keypoints, corners, matrix, reproj_err_px, found} atau None kalau homography gagal."""
-        return self.points_from_heatmaps(frame, self.heatmaps(frame))
+        _, transform = to_landscape_model_frame(frame, IN_W, IN_H)
+        return self.points_from_heatmaps(frame, self.heatmaps(frame), transform)
 
-    def points_from_heatmaps(self, frame: np.ndarray, pred: np.ndarray) -> Optional[Dict]:
-        h, w = frame.shape[:2]
-        sx, sy = w / 1280.0, h / 720.0
+    def points_from_heatmaps(self, frame: np.ndarray, pred: np.ndarray, transform=None) -> Optional[Dict]:
+        if transform is None:
+            _, transform = to_landscape_model_frame(frame, IN_W, IN_H)
         raw: List[Pt] = []
         for k in range(14):
             x, y = _heatmap_to_point((pred[k] * 255).astype(np.uint8))
             if x is not None:
-                x, y = x * sx, y * sy
+                x, y = model_point_to_source(x / 2.0, y / 2.0, transform)
                 if self.refine and k not in NO_REFINE_IDX:
                     x, y = _refine_kp(frame, x, y)
             raw.append((x, y))

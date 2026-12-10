@@ -17,6 +17,7 @@ from typing import Optional, Tuple
 
 import cv2
 import numpy as np
+from app.vision.frame_transform import model_point_to_source, to_landscape_model_frame
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +162,7 @@ class TrackNetBallDetector:
         self._buf = []
         self._prev: Optional[Tuple[float, float]] = None
 
-    def _postprocess(self, output: np.ndarray, sx: float, sy: float) -> Optional[Tuple[float, float]]:
+    def _postprocess(self, output: np.ndarray, transform) -> Optional[Tuple[float, float]]:
         # Sama dengan TennisProject/ball_detector.py, termasuk cast ke uint8-nya
         fm = (output * 255).reshape((IN_H, IN_W)).astype(np.uint8)
         _, heat = cv2.threshold(fm, 127, 255, cv2.THRESH_BINARY)
@@ -171,16 +172,16 @@ class TrackNetBallDetector:
             return None
         if self._prev is not None:
             for cx, cy, _ in circles[0]:
-                x, y = float(cx * sx), float(cy * sy)
+                x, y = model_point_to_source(float(cx), float(cy), transform)
                 if math.hypot(x - self._prev[0], y - self._prev[1]) < self.max_dist:
                     return x, y
             return None
         cx, cy, _ = circles[0][0]
-        return float(cx * sx), float(cy * sy)
+        return model_point_to_source(float(cx), float(cy), transform)
 
     def detect(self, frame: np.ndarray) -> Optional[Tuple[float, float, float]]:
-        h, w = frame.shape[:2]
-        self._buf.append(cv2.resize(frame, (IN_W, IN_H)))
+        model_frame, transform = to_landscape_model_frame(frame, IN_W, IN_H)
+        self._buf.append(model_frame)
         self._buf = self._buf[-3:]
         if len(self._buf) < 3:
             return None
@@ -188,7 +189,7 @@ class TrackNetBallDetector:
         imgs = np.concatenate((self._buf[2], self._buf[1], self._buf[0]), axis=2)
         inp = np.ascontiguousarray(np.expand_dims(np.rollaxis(imgs.astype(np.float32) / 255.0, 2, 0), 0))
         output = self._run(inp)
-        pred = self._postprocess(output, w / IN_W, h / IN_H)
+        pred = self._postprocess(output, transform)
         self._prev = pred
         # TrackNet nggak ngasih confidence terkalibrasi; 1.0 = "terdeteksi model"
         return None if pred is None else (pred[0], pred[1], 1.0)

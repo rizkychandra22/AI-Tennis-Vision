@@ -84,7 +84,6 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 | `VIDEO_HIT_MIN_FLIGHT_S` / `VIDEO_HIT_MAX_FLIGHT_S` | `0.25` / `2.5` | Waktu terbang pukulan ke pantulan yang diterima |
 | `VIDEO_PERSON_CONF` / `VIDEO_PERSON_IMGSZ` | `0.3` / `640` | Deteksi orang (YOLO COCO) pada frame pukulan; 1280 tidak menambah cakupan di split uji |
 | `VIDEO_COURT_AUTO` | `True` | Deteksi court otomatis bila `calibration_corners` tidak dikirim |
-| `VIDEO_COURT_PORTRAIT_AUTO` | `False` | Coba court detector pretrained pada portrait bila diaktifkan; default dilewati karena model dilatih pada frame landscape |
 | `VIDEO_COURT_SAMPLES` / `VIDEO_COURT_MAX_JITTER_PX` / `VIDEO_COURT_REFINE` | `5` / `15.0` / `True` | Jumlah frame sampel, batas pergeseran pojok antar frame, dan refine garis |
 | `VIDEO_GAME_MODE` | `singles` | Garis samping IN/OUT upload bila field `game_mode` tidak dikirim: `singles` atau `doubles` |
 | `MAX_UPLOAD_MB` | `500` | Upload lebih besar ditolak dengan 413 |

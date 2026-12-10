@@ -54,7 +54,6 @@ class Settings(BaseSettings):
 
     # Kalibrasi lapangan otomatis (mode video). Dipakai kalau calibration_corners nggak dikirim.
     VIDEO_COURT_AUTO: bool = True
-    VIDEO_COURT_PORTRAIT_AUTO: bool = False  # model pretrained landscape; aktifkan bila ingin mencoba video portrait
     COURT_WEIGHTS: str = "models/court_model.pt"
     VIDEO_COURT_SAMPLES: int = 5             # jumlah frame (tersebar sepanjang video) yang dideteksi
     VIDEO_COURT_MAX_JITTER_PX: float = 15.0  # pojok geser lebih dari ini antar frame -> dianggap gagal (kamera gerak?)

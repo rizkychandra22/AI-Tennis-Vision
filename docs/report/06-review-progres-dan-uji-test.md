@@ -6,6 +6,8 @@ Bukti run terbaru yang diperiksa: [`eceaf779-61b2-4172-a07b-6be3bf51d434.json`](
 
 Dokumen ini melengkapi [laporan 03](03-uji-video-hp-test-up-01.md) dan [laporan 05](05-model-analisis-bersama.md) dengan hasil audit run frontend→backend terbaru serta checklist perbaikan yang siap dikerjakan.
 
+**Pembaruan setelah snapshot:** upload kini menerima frame portrait dan landscape pada preprocessing detector bola serta court. Frame portrait diputar ke orientasi landscape, di-fit tanpa distorsi, lalu koordinat deteksi dipetakan kembali ke frame asli. Perubahan ini belum divalidasi dengan video portrait berlabel; angka akurasi dan bounce pada laporan ini tetap merupakan hasil run sebelum perubahan.
+
 ---
 
 ## 1. Posisi Implementasi Backend Saat Ini
@@ -56,16 +58,16 @@ Dokumen ini melengkapi [laporan 03](03-uji-video-hp-test-up-01.md) dan [laporan 
   - **Detail:** Ubah target `patch.object` `VideoCapture` dari `app.services.video_service` ke `app.services.adapters.upload.service` agar seluruh `48/48` unit test lulus kembali.
 
 - [ ] **BE-02 — Penanganan aspect-ratio / portrait pada `TrackNetBallDetector`**
-  - **Target:** [app/vision/tracknet_detector.py](../../app/vision/tracknet_detector.py)
-  - **Detail:** Hindari resize langsung yang membuat frame portrait gepeng saat masuk ke resolusi input `640 × 360`. Uji opsi *letterbox* atau *crop* 16:9 / pemetaan koordinat balik (*inverse transform*) lalu ukur apakah deteksi bola pada klip HP meningkat tanpa merusak akurasi di split uji TrackNet.
+  - **Target:** [app/vision/tracknet_detector.py](../../app/vision/tracknet_detector.py), [app/vision/court_detector.py](../../app/vision/court_detector.py)
+  - **Status:** Preprocessing portrait sudah diimplementasikan: frame diputar dan di-fit tanpa distorsi, dengan pemetaan koordinat balik. Validasi akurasi pada video portrait dan regresi split landscape masih diperlukan.
 
 - [ ] **BE-03 — Filter deteksi palsu pada objek diam (*stationary suppression*)**
   - **Target:** [app/vision/ball_tracker.py](../../app/vision/ball_tracker.py) / [app/services/analysis/engine.py](../../app/services/analysis/engine.py)
   - **Detail:** Deteksi objek yang koordinat pikselnya stagnan (misal berpindah < beberapa piksel selama `N` frame berturut-turut di area latar/pagar) agar tidak dihitung sebagai lintasan bola aktif dan tidak mengacaukan window fitur CatBoost.
 
-- [ ] **BE-04 — Uji ulang dengan skenario kalibrasi manual & video HP landscape**
+- [ ] **BE-04 — Uji ulang dengan skenario kalibrasi manual & video HP portrait/landscape**
   - **Target:** [app/api/analysis.py](../../app/api/analysis.py), [app/vision/court.py](../../app/vision/court.py)
-  - **Detail:** Uji endpoint `/api/v1/analysis/jobs` dengan mengirim `calibration_corners` manual dari frontend pada video uji baru berformat **landscape 16:9** (4 pojok terlihat utuh, kualitas non-kompresi WhatsApp) serta pastikan penolakan titik degenerat (B03: titik duplikat/kolinear/homografi singular) konsisten di upload dan live.
+  - **Detail:** Uji endpoint `/api/v1/analysis/jobs` pada video uji baru berformat **portrait dan landscape** dengan empat titik acuan terlihat utuh. Kalibrasi manual hanya dapat dipakai bila titik lapangan berada di dalam frame. Pastikan penolakan titik degenerat (titik duplikat/kolinear/homografi singular) konsisten di upload dan live.
 
 ### Prioritas Menengah (P2 — Performa CPU & Konsistensi Jalur Live)
 
