@@ -183,7 +183,7 @@ class CourtDetector:
         """Output model: 15 heatmap (sigmoid) ukuran 360x640."""
         import torch
 
-        img, _ = to_landscape_model_frame(frame, IN_W, IN_H)
+        img, _ = to_landscape_model_frame(frame, IN_W, IN_H, rotate_portrait=False)
         inp = torch.from_numpy(np.rollaxis(img.astype(np.float32) / 255.0, 2, 0)).unsqueeze(0).to(self.device)
         with torch.no_grad():
             out = self.model(inp)[0].reshape(15, IN_H, IN_W)
@@ -191,12 +191,12 @@ class CourtDetector:
 
     def detect(self, frame: np.ndarray) -> Optional[Dict]:
         """Return dict {keypoints, corners, matrix, reproj_err_px, found} atau None kalau homography gagal."""
-        _, transform = to_landscape_model_frame(frame, IN_W, IN_H)
+        _, transform = to_landscape_model_frame(frame, IN_W, IN_H, rotate_portrait=False)
         return self.points_from_heatmaps(frame, self.heatmaps(frame), transform)
 
     def points_from_heatmaps(self, frame: np.ndarray, pred: np.ndarray, transform=None) -> Optional[Dict]:
         if transform is None:
-            _, transform = to_landscape_model_frame(frame, IN_W, IN_H)
+            _, transform = to_landscape_model_frame(frame, IN_W, IN_H, rotate_portrait=False)
         raw: List[Pt] = []
         for k in range(14):
             x, y = _heatmap_to_point((pred[k] * 255).astype(np.uint8))

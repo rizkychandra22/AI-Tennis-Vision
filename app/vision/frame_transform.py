@@ -17,10 +17,20 @@ class FrameTransform:
     pad_y: int = 0
 
 
-def to_landscape_model_frame(frame: np.ndarray, width: int, height: int):
-    """Rotate portrait video to landscape, then fit it without distorting geometry."""
+def to_landscape_model_frame(
+    frame: np.ndarray,
+    width: int,
+    height: int,
+    rotate_portrait: bool = False,
+):
+    """Fit a decoded frame into ``(width, height)`` without distorting aspect ratio.
+
+    When ``rotate_portrait`` is True, portrait frames are rotated 90 degrees
+    clockwise first to keep the ball larger in the resized canvas; keep it False
+    for models that require upright court orientation (e.g. court keypoints).
+    """
     source_height, source_width = frame.shape[:2]
-    rotated = source_height > source_width
+    rotated = bool(rotate_portrait and source_height > source_width)
     image = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE) if rotated else frame
     image_height, image_width = image.shape[:2]
 

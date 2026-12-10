@@ -153,14 +153,16 @@ class TrackNetBallDetector:
 
     def __init__(self, weights_path: str, device: str = "auto", max_dist: float = 80.0,
                  backend: str = "torch", int8_path: str = "models/tracknet_ov_int8.xml",
-                 ov_precision: str = "f32"):
+                 ov_precision: str = "f32", max_miss_gap: int = 4):
         self._run, self.backend, self.device = load_runner(weights_path, device, backend, int8_path, ov_precision)
         self.max_dist = max_dist
+        self.max_miss_gap = max(0, max_miss_gap)
         self.reset()
 
     def reset(self):
         self._buf = []
         self._prev: Optional[Tuple[float, float]] = None
+        self._miss_streak: int = 0
 
     def _postprocess(self, output: np.ndarray, transform) -> Optional[Tuple[float, float]]:
         # Sama dengan TennisProject/ball_detector.py, termasuk cast ke uint8-nya
@@ -171,16 +173,17 @@ class TrackNetBallDetector:
         if circles is None:
             return None
         if self._prev is not None:
+            allowed_dist = self.max_dist * (1.0 + 0.5 * self._miss_streak)
             for cx, cy, _ in circles[0]:
                 x, y = model_point_to_source(float(cx), float(cy), transform)
-                if math.hypot(x - self._prev[0], y - self._prev[1]) < self.max_dist:
+                if math.hypot(x - self._prev[0], y - self._prev[1]) < allowed_dist:
                     return x, y
             return None
         cx, cy, _ = circles[0][0]
         return model_point_to_source(float(cx), float(cy), transform)
 
     def detect(self, frame: np.ndarray) -> Optional[Tuple[float, float, float]]:
-        model_frame, transform = to_landscape_model_frame(frame, IN_W, IN_H)
+        model_frame, transform = to_landscape_model_frame(frame, IN_W, IN_H, rotate_portrait=True)
         self._buf.append(model_frame)
         self._buf = self._buf[-3:]
         if len(self._buf) < 3:
@@ -190,6 +193,12 @@ class TrackNetBallDetector:
         inp = np.ascontiguousarray(np.expand_dims(np.rollaxis(imgs.astype(np.float32) / 255.0, 2, 0), 0))
         output = self._run(inp)
         pred = self._postprocess(output, transform)
-        self._prev = pred
+        if pred is not None:
+            self._prev = pred
+            self._miss_streak = 0
+        else:
+            self._miss_streak += 1
+            if self._miss_streak > self.max_miss_gap:
+                self._prev = None
         # TrackNet nggak ngasih confidence terkalibrasi; 1.0 = "terdeteksi model"
         return None if pred is None else (pred[0], pred[1], 1.0)
