@@ -1,4 +1,4 @@
-"""Deteksi bounce pakai model CatBoost (models/ctb_regr_bounce.cbm) untuk mode VIDEO (upload).
+"""Deteksi bounce CatBoost untuk engine bersama upload dan live.
 
 Ditulis ulang dari logika TennisProject (yastrebksv) tanpa pandas, dan sudah dicek hasilnya
 identik dengan versi aslinya. Input: lintasan per frame (x, y) | None. Output: list (frame, x, y).
@@ -10,7 +10,7 @@ import logging
 import math
 import os
 from functools import lru_cache
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -68,6 +68,13 @@ class CatBoostBounceDetector:
         self.smooth = smooth
 
     def detect(self, track: Sequence[Optional[Tuple[float, float]]]) -> List[Tuple[int, float, float]]:
+        candidates, _ = self.detect_with_diagnostics(track)
+        return candidates
+
+    def detect_with_diagnostics(
+        self, track: Sequence[Optional[Tuple[float, float]]]
+    ) -> Tuple[List[Tuple[int, float, float]], Dict[str, float]]:
+        """Return bounce candidates and diagnostics without changing the model threshold."""
         xs = [p[0] if p is not None else None for p in track]
         ys = [p[1] if p is not None else None for p in track]
         if self.smooth:
@@ -92,13 +99,22 @@ class CatBoostBounceDetector:
                 f[f"y_div_{k}"] = yd / (ydi + eps)
             rows.append([f[c] for c in self.cols])
             frames.append(i)
+        diagnostics = {
+            "observed_points": float(sum(point is not None for point in track)),
+            "features_evaluated": float(len(rows)),
+            "candidate_count": 0.0,
+            "max_score": 0.0,
+            "threshold": float(self.threshold),
+        }
         if not rows:
-            return []
+            return [], diagnostics
 
         preds = self.model.predict(np.array(rows, dtype=np.float64))
+        diagnostics["max_score"] = float(np.max(preds)) if len(preds) else 0.0
         ind = list(np.where(preds > self.threshold)[0])
+        diagnostics["candidate_count"] = float(len(ind))
         if not ind:
-            return []
+            return [], diagnostics
         # gabung kandidat berurutan, ambil skor tertinggi
         keep = [ind[0]]
         for j in range(1, len(ind)):
@@ -106,4 +122,5 @@ class CatBoostBounceDetector:
                 keep.append(ind[j])
             elif preds[ind[j]] > preds[ind[j - 1]]:
                 keep[-1] = ind[j]
-        return [(frames[j], float(xs[frames[j]]), float(ys[frames[j]])) for j in keep]
+        candidates = [(frames[j], float(xs[frames[j]]), float(ys[frames[j]])) for j in keep]
+        return candidates, diagnostics

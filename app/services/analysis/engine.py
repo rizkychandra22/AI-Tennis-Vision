@@ -7,6 +7,7 @@ the two input paths do not carry separate implementations of those rules.
 import logging
 import math
 import os
+import time
 from dataclasses import dataclass
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -46,6 +47,8 @@ class AnalysisSnapshot:
     speed_method: Optional[str]
     speed_info: Dict[str, int]
     bounce_method: str
+    bounce_info: Dict[str, float]
+    timings_s: Dict[str, float]
 
 
 def build_ball_detector(warnings: Optional[List[str]] = None):
@@ -83,14 +86,35 @@ def build_bounce_detector(warnings: Optional[List[str]] = None):
     warnings = warnings if warnings is not None else []
     mode = (settings.VIDEO_BOUNCE or "catboost").lower()
     if mode == "catboost":
-        try:
-            from app.vision.bounce_catboost import CatBoostBounceDetector
+        from app.vision.bounce_catboost import CatBoostBounceDetector
 
-            return CatBoostBounceDetector(settings.CATBOOST_BOUNCE_MODEL), "catboost"
-        except Exception as error:
-            message = f"CatBoost bounce tidak bisa dipakai ({error}); fallback ke BounceDetector repo"
-            warnings.append(message)
-            logger.warning(message)
+        configured_path = os.path.normcase(os.path.normpath(settings.CATBOOST_BOUNCE_MODEL))
+        fallback_path = os.path.normcase(os.path.normpath(settings.CATBOOST_BOUNCE_FALLBACK_MODEL))
+        if configured_path == fallback_path:
+            candidates = [(settings.CATBOOST_BOUNCE_MODEL, settings.CATBOOST_BOUNCE_FALLBACK_THRESHOLD,
+                           "catboost_pretrained")]
+        else:
+            candidates = [
+                (settings.CATBOOST_BOUNCE_MODEL, settings.CATBOOST_BOUNCE_THRESHOLD, "catboost_split_train"),
+                (settings.CATBOOST_BOUNCE_FALLBACK_MODEL, settings.CATBOOST_BOUNCE_FALLBACK_THRESHOLD,
+                 "catboost_pretrained"),
+            ]
+        for model_path, threshold, name in candidates:
+            if not model_path:
+                continue
+            try:
+                detector = CatBoostBounceDetector(model_path, threshold=threshold)
+                if name == "catboost_pretrained":
+                    message = (f"Model bounce train-only tidak tersedia; memakai model fallback {model_path} "
+                               f"(threshold {threshold})")
+                    warnings.append(message)
+                    logger.warning(message)
+                return detector, name
+            except Exception as error:
+                message = f"Model bounce {model_path} tidak bisa dipakai ({type(error).__name__}: {error})"
+                warnings.append(message)
+                logger.warning(message)
+        warnings.append("Fallback ke BounceDetector repository; akurasinya lebih rendah dari CatBoost")
     elif mode != "repo":
         warnings.append(f"VIDEO_BOUNCE '{mode}' tidak dikenal; pakai BounceDetector repo")
     return BounceDetector(), "repo"
@@ -147,6 +171,7 @@ class AnalysisEngine:
         self._emitted_live_bounces: set[int] = set()
         self._person_detector: Optional[PersonDetector] = None
         self._person_detection_cache: Dict[int, List[tuple]] = {}
+        self._bounce_diagnostics: Dict[str, float] = {}
 
     @staticmethod
     def _resolve_game_mode(game_mode: Optional[str]) -> str:
@@ -187,9 +212,21 @@ class AnalysisEngine:
         return ball_pixel is not None, ball_pixel, speed, bounce_event
 
     def _detect_bounces(self, track: Sequence[Optional[Pt]], raw: Sequence[Tuple[int, float, float]]):
+        if hasattr(self.bounce_detector, "detect_with_diagnostics"):
+            candidates, self._bounce_diagnostics = self.bounce_detector.detect_with_diagnostics(track)
+            return candidates
         if hasattr(self.bounce_detector, "detect"):
-            return self.bounce_detector.detect(track)
-        return self.bounce_detector.detect_in_batch(list(raw))
+            candidates = self.bounce_detector.detect(track)
+        else:
+            candidates = self.bounce_detector.detect_in_batch(list(raw))
+        self._bounce_diagnostics = {
+            "observed_points": float(sum(point is not None for point in track)),
+            "features_evaluated": float(len(raw)),
+            "candidate_count": float(len(candidates)),
+            "max_score": -1.0,
+            "threshold": -1.0,
+        }
+        return candidates
 
     def _detect_live_window(self, local_idx: int) -> List[Tuple[int, float, float]]:
         start = max(0, local_idx - self.LIVE_BOUNCE_WINDOW + 1)
@@ -229,8 +266,40 @@ class AnalysisEngine:
         """Analyze the completed trajectory with the same feature rules as live."""
         if frame_provider is not None:
             self.frame_provider = frame_provider
+        started = time.perf_counter()
         detected = self._detect_bounces(self.track, self.raw_trajectory)
-        return self._build_snapshot(detected, live=False)
+        bounce_seconds = time.perf_counter() - started
+        snapshot = self._build_snapshot(detected, live=False)
+        snapshot.timings_s["bounce_detection"] = bounce_seconds
+        snapshot.bounce_info = {
+            **self._bounce_diagnostics,
+            "frames_processed": float(len(self.track)),
+            "max_missing_frames": float(self._max_missing_frames(self.track)),
+        }
+        if not detected:
+            info = self._bounce_diagnostics
+            if self.bounce_method.startswith("catboost") and info.get("features_evaluated", 0) <= 0:
+                self.warnings.append("Bounce tidak dianalisis: lintasan tidak memiliki titik berurutan yang cukup")
+            elif self.bounce_method.startswith("catboost"):
+                self.warnings.append(
+                    "Model bounce tidak menemukan kandidat di atas ambang "
+                    f"(skor tertinggi {info.get('max_score', 0.0):.3f}, "
+                    f"ambang {info.get('threshold', 0.0):.2f})"
+                )
+            else:
+                self.warnings.append("Heuristik bounce tidak menemukan kandidat dari lintasan bola yang tersedia")
+        return snapshot
+
+    @staticmethod
+    def _max_missing_frames(track: Sequence[Optional[Pt]]) -> int:
+        longest = current = 0
+        for point in track:
+            if point is None:
+                current += 1
+                longest = max(longest, current)
+            else:
+                current = 0
+        return longest
 
     def _build_snapshot(
         self,
@@ -240,6 +309,8 @@ class AnalysisEngine:
         speed_method = (settings.VIDEO_SPEED_METHOD or "avg_hit_to_bounce").lower()
         speed_info: Dict[str, int] = {}
         hit_pairs: Dict[int, Tuple[int, Pt]] = {}
+        timings: Dict[str, float] = {}
+        stage_started = time.perf_counter()
         if not self.calibration_valid:
             speed_method = None
         elif speed_method == "avg_hit_to_bounce" and detected_bounces:
@@ -256,7 +327,6 @@ class AnalysisEngine:
         elif speed_method not in ("avg_hit_to_bounce", "instant_pre_bounce"):
             self.warnings.append(f"VIDEO_SPEED_METHOD '{speed_method}' tidak dikenal; pakai instant_pre_bounce")
             speed_method = "instant_pre_bounce"
-
         events: List[BounceEvent] = []
         for index, (local_idx, px, py) in enumerate(sorted(detected_bounces), start=1):
             frame_id = self.frame_ids[local_idx] if 0 <= local_idx < len(self.frame_ids) else local_idx
@@ -302,6 +372,8 @@ class AnalysisEngine:
             speed_method=speed_method,
             speed_info=speed_info,
             bounce_method=self.bounce_method,
+            bounce_info=dict(self._bounce_diagnostics),
+            timings_s=timings | {"hit_speed": time.perf_counter() - stage_started},
         )
 
     def _ensure_person_detector(self) -> PersonDetector:

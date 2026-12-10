@@ -171,12 +171,8 @@ class VideoService:
                 ok, image = cap.read()
                 return image if ok else None
 
-            stage = time.perf_counter()
             snapshot = engine.finalize(frame_provider=frame_provider)
-            finalize_seconds = time.perf_counter() - stage
-            timings["bounce_detection"] = finalize_seconds * 0.35
-            timings["hit_speed"] = finalize_seconds * 0.35
-            postprocess_started = time.perf_counter()
+            timings.update(snapshot.timings_s)
             warnings.extend(engine.warnings)
             track, tracked = snapshot.track, snapshot.tracked
             bounces = snapshot.bounces
@@ -189,6 +185,13 @@ class VideoService:
                 out_count = sum(b.is_in is False for b in bounces)
                 in_pct = round(in_count / total_bounces * 100, 1) if total_bounces else 0.0
             speeds = [b.speed_kmh for b in bounces if b.speed_kmh is not None]
+            if not court_reliable:
+                speed_unavailable_reason = "court_calibration_unavailable"
+                in_out_unavailable_reason = "court_calibration_unavailable"
+            else:
+                in_out_unavailable_reason = None
+                speed_unavailable_reason = (None if speeds else
+                    "no_bounce_detected" if not bounces else "no_confident_hit_bounce_pair")
             summary = AnalysisSummary(total_shots=None, total_bounces=total_bounces, in_count=in_count,
                                       out_count=out_count, in_percentage=in_pct,
                                       max_speed_kmh=round(max(speeds), 1) if speeds else None,
@@ -202,7 +205,7 @@ class VideoService:
                 trajectory_points.append(TrajectoryPoint(frame_idx=f_idx, timestamp=round(f_idx / fps, 3),
                     pixel=Point2D(x=round(bx, 1), y=round(by, 1)), court=court_point,
                     confidence=round(confidence, 2)))
-            timings["postprocess"] = finalize_seconds * 0.30 + time.perf_counter() - postprocess_started
+            timings["postprocess"] = time.perf_counter() - stage
 
             elapsed = time.perf_counter() - started
             pipeline = {
@@ -217,6 +220,9 @@ class VideoService:
                 "court": court_info,
                 "speed_method": snapshot.speed_method,
                 "speed": {**snapshot.speed_info, "bounces_with_speed": len(speeds)},
+                "speed_unavailable_reason": speed_unavailable_reason,
+                "in_out_unavailable_reason": in_out_unavailable_reason,
+                "bounce_diagnostics": snapshot.bounce_info,
                 "device": device,
                 "frames_processed": frame_idx,
                 "frames_with_ball": len(snapshot.tracked),

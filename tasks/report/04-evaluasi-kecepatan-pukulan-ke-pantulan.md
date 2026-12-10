@@ -50,7 +50,7 @@ Perintah: `python tools\train_bounce_catboost.py <dataset> --event hit --tune-th
 | Kode | `development` eece08c + perubahan kecepatan pada laporan ini |
 | Posisi bola | `eval_output/frames_tracknet.csv` dari [`eval_tracknet.py`](../../tools/eval_tracknet.py) `--tracker none`, backend `openvino` (sama dengan [laporan 02](02-evaluasi-deteksi-bola-dan-pantulan.md)) |
 | Pukulan | `ctb_hit_split_train.cbm` threshold 0,15 (SHA-256 `e247135e…`) |
-| Pantulan | `ctb_bounce_split_train.cbm` threshold 0,35 (SHA-256 `2473fe0e…`), model yang dilatih ulang tanpa data uji. **Bukan** default app (`ctb_regr_bounce.cbm`, terpapar data uji) |
+| Pantulan | `ctb_bounce_split_train.cbm` threshold 0,35, model yang dilatih ulang tanpa data uji. Saat laporan ini dibuat model tersebut **bukan** default app; perubahan default lokal berikutnya dicatat pada [laporan 05](05-model-analisis-bersama.md) |
 | Lapangan | `CourtDetector` pada 5 frame tersebar per klip, aturan terima/tolak sama dengan app |
 | Orang | `yolov8n.pt`, confidence 0,3, ukuran 640 dan 1280, hanya pada frame pukulan |
 | Mesin | Laptop pengembang (CPU) |
@@ -140,7 +140,7 @@ Median kecepatan ORACLE 117 km/jam (campuran servis dan groundstroke) berada pad
 2. **Resolusi waktu 1 frame.** Pada 30 fps, waktu terbang pendek seperti servis memiliki ketidakpastian ±10–12%. Video 60 fps mengurangi separuhnya.
 3. **Jarak di bidang tanah.** Lintasan 3D bola sedikit lebih panjang, sehingga nilai cenderung sedikit lebih rendah dari rata-rata kecepatan 3D.
 4. **Pemilihan pemukul.** Pemukul adalah orang terdekat ke bola. Pada ganda, pemain net yang dekat lintasan dapat terpilih.
-5. **Model pantulan default app berbeda dengan evaluasi ini.** Evaluasi memakai model yang dilatih ulang (threshold 0,35), sedangkan default `CATBOOST_BOUNCE_MODEL` masih model pretrained yang terpapar data uji.
+5. **Status historis model pantulan.** Pada waktu evaluasi ini, default app masih model pretrained yang terpapar data uji. Default lokal kini menunjuk model train-only; detail pilihan dan artifact ada pada [laporan 05](05-model-analisis-bersama.md).
 6. **Bobot model tidak masuk git.** `models/ctb_hit_split_train.cbm` harus disalin ke `models/` di server. Tanpa file itu, upload memakai metode lama dengan peringatan.
 7. **Video kamera HP belum teruji.** [Laporan 03](03-uji-video-hp-test-up-01.md) menunjukkan lapangan belum terdeteksi pada video potret WhatsApp.
 

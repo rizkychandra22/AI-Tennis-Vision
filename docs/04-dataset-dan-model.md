@@ -70,7 +70,7 @@ Untuk OpenSportsLab, angka 3.445 klip/33.791 event berasal dari metadata sumber,
 
 ## Bobot dan kesiapan eksperimen
 
-`yolov8n.pt` dipakai jalur live. Jalur upload memakai `tracknet.pt`, `ctb_regr_bounce.cbm`, dan `court_model.pt` (pretrained yastrebksv) dengan fallback ke YOLO/heuristik bila bobot tidak ada. Belum ada fine-tuning proyek.
+Upload dan live kini memakai engine serta model bola/bounce bersama. Bounce default menunjuk model CatBoost yang dilatih hanya dengan game split `train`, dengan threshold 0,35 dipilih pada game4 validation. Model pretrained lama menjadi fallback. TrackNet dan court detector yang tersedia tetap pretrained; deteksi court pada video HP potret yang diperiksa gagal 0/5 sampel, jadi IN/OUT dan speed sengaja tetap tidak diketahui untuk klip tersebut.
 
 Evaluasi bobot pretrained pada split uji TrackNet (game2 + game5) tercatat di [laporan 02](../tasks/report/02-evaluasi-deteksi-bola-dan-pantulan.md). Hasilnya tidak dapat dipakai sebagai bukti generalisasi. Script training TrackNet asli menggabungkan frame semua game lalu mengacaknya sebelum dibagi 70/30, dan model pantulan juga memakai semua game. Split proyek per game baru bermakna untuk model yang dilatih ulang dengan split tersebut, atau untuk data baru seperti rekaman kamera HP. Untuk pantulan sudah ada pengukuran tanpa kebocoran: CatBoost yang dilatih ulang hanya pada game `train`, dengan threshold dipilih pada game4, mencapai F1 87,6% pada game2/game5 dengan posisi label.
 
