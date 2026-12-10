@@ -1,17 +1,23 @@
-from app.vision.court import CourtModel
-from app.vision.ball_detector import BallDetector
-from app.vision.ball_tracker import BallTracker
-from app.vision.bounce_detector import BounceDetector
-from app.vision.speed_estimator import SpeedEstimator
-from app.vision.in_out_classifier import InOutClassifier
-from app.vision.pipeline import VisionPipeline
+"""Vision component exports, loaded lazily where they depend on services."""
 
 __all__ = [
-    "CourtModel",
-    "BallDetector",
-    "BallTracker",
-    "BounceDetector",
-    "SpeedEstimator",
-    "InOutClassifier",
-    "VisionPipeline"
+    "CourtModel", "BallDetector", "BallTracker", "BounceDetector",
+    "SpeedEstimator", "InOutClassifier", "VisionPipeline",
 ]
+
+
+def __getattr__(name):
+    modules = {
+        "CourtModel": "court",
+        "BallDetector": "ball_detector",
+        "BallTracker": "ball_tracker",
+        "BounceDetector": "bounce_detector",
+        "SpeedEstimator": "speed_estimator",
+        "InOutClassifier": "in_out_classifier",
+        "VisionPipeline": "pipeline",
+    }
+    module_name = modules.get(name)
+    if module_name is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    module = __import__(f"app.vision.{module_name}", fromlist=[name])
+    return getattr(module, name)

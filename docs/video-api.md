@@ -98,7 +98,10 @@ Server tetap responsif selama proses, tapi request-nya sendiri bisa lama banget 
 VIDEO_DETECTOR=tracknet        # atau yolo
 VIDEO_BOUNCE=catboost          # atau repo
 TRACKNET_WEIGHTS=models/tracknet.pt
-CATBOOST_BOUNCE_MODEL=models/ctb_regr_bounce.cbm
+CATBOOST_BOUNCE_MODEL=models/ctb_bounce_split_train.cbm
+CATBOOST_BOUNCE_THRESHOLD=0.35
+CATBOOST_BOUNCE_FALLBACK_MODEL=models/ctb_regr_bounce.cbm
+CATBOOST_BOUNCE_FALLBACK_THRESHOLD=0.45
 VIDEO_SPEED_METHOD=avg_hit_to_bounce        # atau instant_pre_bounce (cara lama)
 VIDEO_HIT_MODEL=models/ctb_hit_split_train.cbm   # buat: tools/train_bounce_catboost.py --event hit
 VIDEO_HIT_THRESHOLD=0.15

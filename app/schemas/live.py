@@ -8,7 +8,8 @@ class LiveFrameTelemetry(BaseModel):
     frame_idx: int
     timestamp: float
     ball_detected: bool
-    current_speed_kmh: float
+    # None means the shared engine cannot calculate a reliable speed yet.
+    current_speed_kmh: Optional[float] = None
     bounce_detected: bool
     last_bounce: Optional[BounceEvent] = None
     recent_trajectory: List[Point2D] = Field(default_factory=list)

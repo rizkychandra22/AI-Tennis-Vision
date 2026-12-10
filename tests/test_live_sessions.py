@@ -13,7 +13,7 @@ from starlette.websockets import WebSocketDisconnect
 from app.main import app
 from app.api.live import websocket_live_stream
 from app.services.live_service import LiveService, live_service
-from app.streaming.session_manager import SessionManager, session_manager
+from app.services.adapters.live.session_manager import SessionManager, session_manager
 
 
 class FakePipeline:

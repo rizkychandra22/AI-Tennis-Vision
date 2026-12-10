@@ -24,13 +24,16 @@ class Settings(BaseSettings):
     BALL_CONF_THRESHOLD: float = 0.35
     TRACKER_BUFFER_SIZE: int = 30
 
-    # Pipeline mode VIDEO (upload). Mode live TIDAK memakai setting ini.
+    # Model analysis yang dipakai bersama oleh adapter upload dan live.
     # VIDEO_DETECTOR: "tracknet" | "yolo"   (tracknet otomatis fallback ke yolo kalau bobot nggak ada)
     # VIDEO_BOUNCE:   "catboost" | "repo"   (catboost otomatis fallback ke repo kalau model nggak ada)
     VIDEO_DETECTOR: str = "tracknet"
     VIDEO_BOUNCE: str = "catboost"
     TRACKNET_WEIGHTS: str = "models/tracknet.pt"
-    CATBOOST_BOUNCE_MODEL: str = "models/ctb_regr_bounce.cbm"
+    CATBOOST_BOUNCE_MODEL: str = "models/ctb_bounce_split_train.cbm"
+    CATBOOST_BOUNCE_THRESHOLD: float = 0.35
+    CATBOOST_BOUNCE_FALLBACK_MODEL: str = "models/ctb_regr_bounce.cbm"
+    CATBOOST_BOUNCE_FALLBACK_THRESHOLD: float = 0.45
     TORCH_DEVICE: str = "auto"              # "auto" | "cpu" | "cuda"
     # Mesin inference TrackNet: "torch" | "openvino" | "openvino_int8" (ukur dulu pakai tools/bench_tracknet.py)
     TRACKNET_BACKEND: str = "torch"
