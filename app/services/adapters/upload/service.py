@@ -128,6 +128,20 @@ class VideoService:
                 court.set_homography_from_corners(custom_corners)
                 calibration = "manual_corners"
                 court_info = {"corners": [list(map(float, point)) for point in custom_corners]}
+            elif settings.VIDEO_COURT_AUTO and (height > width) and not settings.VIDEO_COURT_PORTRAIT_AUTO:
+                calibration = None
+                court_info = {
+                    "frames_tried": 0,
+                    "frames_ok": 0,
+                    "corners": None,
+                    "jitter_px": None,
+                    "reproj_err_px": None,
+                    "skipped": "portrait_video_auto_calibration_disabled",
+                }
+                warnings.append(
+                    "Auto-kalibrasi court dilewati untuk video portrait; model court dilatih dengan frame landscape. "
+                    "Gunakan video landscape atau aktifkan VIDEO_COURT_PORTRAIT_AUTO untuk mencoba deteksi."
+                )
             else:
                 calibration, court_info = self._auto_calibrate(video_path, court, warnings)
             if calibration is None:
