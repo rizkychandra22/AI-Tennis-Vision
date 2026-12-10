@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     APP_VERSION: str = "1.0.0"
     DEBUG: bool = True
     API_STR: str = "/api/v1"
-    HOST: str = "127.0.0.1"
+    HOST: str = "localhost"
     PORT: int = 8080
 
     # Directories
