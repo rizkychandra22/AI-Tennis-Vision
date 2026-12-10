@@ -44,6 +44,8 @@ Perintah install di atas adalah langkah setup, bukan bukti dependency sudah komp
 
 Atur `HOST` dan `PORT` di `.env` untuk mengubah alamat server, lalu jalankan ulang proses. Nilai awalnya `127.0.0.1` dan `8080`. `DEBUG` harus bernilai boolean yang valid; nilai `release` menyebabkan validasi Settings gagal. Mengimpor aplikasi juga dapat memuat YOLO; pastikan bobot lokal dan resource tersedia. Tidak perlu menyalakan server hanya untuk memeriksa tautan Markdown atau metadata dataset.
 
+`python -m app.main` mengaktifkan Uvicorn auto-reload (`reload=True`): perubahan file `.py` saat server hidup memulai ulang worker. Auto-reload tidak menyalakan server yang berhenti, dan watcher standar tidak memantau `.env` atau bobot model; perubahan keduanya memerlukan restart manual. Bila memilih menjalankan Uvicorn langsung, pakai `uvicorn app.main:app --reload` untuk development. Jangan gunakan `--reload` di production.
+
 Setelah server berjalan, buka alamat `http://<HOST>:<PORT>/docs` sesuai `.env`. Gunakan `/api/v1/health` untuk diagnostik dependency dan `/api/v1/analysis/sample` untuk contoh schema. Keberhasilan endpoint contoh tidak membuktikan inferensi bekerja.
 
 ## Dataset

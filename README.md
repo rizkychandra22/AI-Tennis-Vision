@@ -86,6 +86,8 @@ Gunakan environment yang sudah ada jika proyek telah disiapkan. Instal dependenc
 
 Versi Python backend belum dikunci; kompatibilitas dependency perlu diuji pada environment yang dipilih. Helper unduhan Mendeley memerlukan Python 3.11+ pada Windows. Requirements lama pada folder referensi TrackNet berbeda dari requirements backend.
 
+Perintah `python -m app.main` menjalankan Uvicorn dengan auto-reload untuk perubahan file Python selama server masih berjalan. Mengubah `.env` atau file bobot model memerlukan restart manual. Mengedit file tidak menyalakan server yang sudah berhenti. Jika menjalankan lewat CLI Uvicorn, gunakan `uvicorn app.main:app --reload` untuk development; tanpa `--reload`, perubahan kode tidak memuat ulang proses.
+
 Konfigurasi dibaca dari environment dan `.env` lokal, termasuk `HOST` dan `PORT` untuk alamat server. `DEBUG` harus bernilai boolean yang valid, bukan `release`. Pastikan bobot model tersedia; saat model lokal tidak ditemukan, library dapat mencoba mengunduh model default. Panduan lebih lengkap: [pengembangan lokal](docs/07-panduan-pengembangan.md).
 
 Setelah server berjalan:
