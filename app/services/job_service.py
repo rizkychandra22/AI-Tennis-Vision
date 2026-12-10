@@ -247,12 +247,20 @@ class JobService:
         corners = [tuple(point) for point in corners_data] if corners_data else None
         game_mode = row["game_mode"]
         started = time.monotonic()
+        frame_started: Optional[float] = None
 
         def progress(done: int, total: int):
+            nonlocal frame_started
+            now = time.monotonic()
             total = total or None
             progress_value = round(min(done / total, 1.0), 4) if total else 0.0
-            elapsed = time.monotonic() - started
-            eta = round(elapsed / done * max(total - done, 0), 1) if total and done else None
+            if done <= 0:
+                frame_started = now
+                eta = None
+            else:
+                base_time = frame_started if frame_started is not None else started
+                elapsed = max(0.0, now - base_time)
+                eta = round(elapsed / done * max(total - done, 0), 1) if total else None
             with self._connect() as connection:
                 connection.execute(
                     """UPDATE analysis_jobs

@@ -149,6 +149,8 @@ class VideoService:
             track = []
             tracked = []
             frame_idx = 0
+            if progress_cb:
+                progress_cb(0, total_frames)
             stage = time.perf_counter()
             detect_seconds = 0.0
             while True:
