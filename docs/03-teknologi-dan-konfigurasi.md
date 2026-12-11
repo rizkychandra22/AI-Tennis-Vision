@@ -95,6 +95,10 @@ Sumber: [Settings](../app/core/config.py). Path default bersifat relatif terhada
 
 Untuk satu instance backend di production, arahkan `UPLOAD_DIR`, `RESULTS_DIR`, dan `JOB_STORE_PATH` ke persistent disk yang sama. Jika direktori tersebut ephemeral, deploy/restart tetap dapat menghapus upload, JSON hasil, dan registry SQLite. Registry SQLite lokal ini tidak ditujukan untuk beberapa instance backend dengan disk terpisah; deployment horizontal/serverless memerlukan database dan queue bersama.
 
+### Profil deployment Railway dengan memori terbatas
+
+Backend membatasi thread pool OpenMP/MKL/OpenBLAS ke 2 secara default sebelum model dimuat. Nilai dapat ditimpa melalui environment. Untuk Railway, buat Volume dengan mount path `/app/data`, lalu set `UPLOAD_DIR=/app/data/uploads`, `RESULTS_DIR=/app/data/results`, dan `JOB_STORE_PATH=/app/data/jobs.sqlite3`. Jalankan satu replica karena registry job memakai SQLite lokal. Pertahankan `KEEP_UPLOADS=false` agar video sumber dibuang setelah job selesai; JSON hasil dan status job tetap tersimpan pada Volume. Jika memori masih mendekati batas, set `VIDEO_PERSON_IMGSZ=480` di Railway (default lokal tetap `640`; ukuran yang lebih rendah dapat mengurangi deteksi pemain dan membuat estimasi kecepatan tidak tersedia). `VIDEO_JOB_WORKERS` sudah default `1`.
+
 String `https://*.vercel.app` pada daftar origin tidak merupakan konfigurasi regex. Kebijakan origin dan credentials perlu ditetapkan secara eksplisit pada task B06.
 
 ## Konvensi geometri dan waktu

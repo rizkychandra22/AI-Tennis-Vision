@@ -1,4 +1,10 @@
 import os
+
+# Keep native numerical libraries from creating large thread pools in small
+# deployment containers. Explicit environment values still take precedence.
+for _thread_env in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
+    os.environ.setdefault(_thread_env, "2")
+
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
