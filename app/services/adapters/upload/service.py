@@ -48,7 +48,7 @@ class VideoService:
     def _detect_hits(track):
         from app.vision.bounce_catboost import CatBoostBounceDetector
         return CatBoostBounceDetector(settings.VIDEO_HIT_MODEL,
-                                      threshold=settings.VIDEO_HIT_THRESHOLD).detect(track)
+                                      threshold=settings.VIDEO_HIT_THRESHOLD).detect_scored(track)
 
     @staticmethod
     def _make_person_detector():

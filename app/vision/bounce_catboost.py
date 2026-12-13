@@ -75,6 +75,16 @@ class CatBoostBounceDetector:
         self, track: Sequence[Optional[Tuple[float, float]]]
     ) -> Tuple[List[Tuple[int, float, float]], Dict[str, float]]:
         """Return bounce candidates and diagnostics without changing the model threshold."""
+        scored, diagnostics = self._detect_scored_with_diagnostics(track)
+        return [(f, x, y) for f, x, y, _ in scored], diagnostics
+
+    def detect_scored(self, track: Sequence[Optional[Tuple[float, float]]]) -> List[Tuple[int, float, float, float]]:
+        """Sama dengan detect(), plus skor model di frame terpilih: (frame, x, y, skor)."""
+        return self._detect_scored_with_diagnostics(track)[0]
+
+    def _detect_scored_with_diagnostics(
+        self, track: Sequence[Optional[Tuple[float, float]]]
+    ) -> Tuple[List[Tuple[int, float, float, float]], Dict[str, float]]:
         xs = [p[0] if p is not None else None for p in track]
         ys = [p[1] if p is not None else None for p in track]
         if self.smooth:
@@ -122,5 +132,5 @@ class CatBoostBounceDetector:
                 keep.append(ind[j])
             elif preds[ind[j]] > preds[ind[j - 1]]:
                 keep[-1] = ind[j]
-        candidates = [(frames[j], float(xs[frames[j]]), float(ys[frames[j]])) for j in keep]
+        candidates = [(frames[j], float(xs[frames[j]]), float(ys[frames[j]]), float(preds[j])) for j in keep]
         return candidates, diagnostics

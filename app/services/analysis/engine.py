@@ -24,6 +24,7 @@ from app.vision.hit_speed import (
     choose_hit,
     feet_point,
     hit_candidates,
+    rank_by_score,
     speed_for_pair,
 )
 from app.vision.in_out_classifier import InOutClassifier
@@ -391,10 +392,12 @@ class AnalysisEngine:
         if self.hit_detector is None:
             from app.vision.bounce_catboost import CatBoostBounceDetector
             detector = CatBoostBounceDetector(settings.VIDEO_HIT_MODEL, threshold=settings.VIDEO_HIT_THRESHOLD)
-            hits = detector.detect(self.track)
+            hits = detector.detect_scored(self.track)
         else:
             hits = self.hit_detector(self.track)
-        hit_frames = sorted({int(frame) for frame, _, _ in hits})
+        # (frame, x, y, skor); tanpa skor -> 0, urutan jadi yang paling baru dulu (perilaku lama)
+        hit_scores = {int(hit[0]): float(hit[3]) if len(hit) > 3 else 0.0 for hit in hits}
+        hit_frames = sorted(hit_scores)
         info["hits_detected"] = len(hit_frames)
 
         bounce_frames = [int(frame) for frame, _, _ in detected_bounces]
@@ -416,7 +419,7 @@ class AnalysisEngine:
         out: Dict[int, Tuple[int, Pt]] = {}
         for bounce_frame, hit_options in candidates.items():
             chosen = choose_hit(
-                hit_options,
+                rank_by_score(hit_options, hit_scores),
                 persons_at,
                 lambda frame: ball_window(self.track, frame),
             )

@@ -3,7 +3,7 @@
 import unittest
 
 from app.vision.hit_speed import (avg_speed_kmh, ball_window, choose_hit, feet_point, hit_candidates,
-                                  pick_hitter, speed_for_pair)
+                                  pick_hitter, rank_by_score, speed_for_pair)
 
 
 class HitCandidateTests(unittest.TestCase):
@@ -22,6 +22,11 @@ class HitCandidateTests(unittest.TestCase):
 
     def test_no_hits(self):
         self.assertEqual(hit_candidates([], [30], 30, 0.25, 2.5), {})
+
+    def test_rank_by_score(self):
+        self.assertEqual(rank_by_score([20, 5], {20: 0.3, 5: 0.9}), [5, 20])  # skor tertinggi dulu
+        self.assertEqual(rank_by_score([5, 20], {}), [20, 5])                  # tanpa skor -> paling baru dulu
+        self.assertEqual(rank_by_score([5, 20, 12], {5: 0.5, 20: 0.5}), [20, 5, 12])
 
     def test_choose_skips_hit_without_player(self):
         box = (100.0, 100.0, 140.0, 200.0)

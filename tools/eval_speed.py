@@ -13,6 +13,8 @@ Yang diukur:
 
 Kalibrasi lapangan per klip pakai CourtDetector di beberapa frame, aturan terima/tolak sama dengan app.
 Deteksi orang (YOLO) cuma dijalanin di frame pukulan, di setiap ukuran --person-imgsz.
+Urutan coba kandidat pukulan (--hit-order): `score` (skor model tertinggi dulu, yang dipakai app) dan `newest`
+(paling baru dulu, aturan lama). Dua-duanya dihitung sekali jalan; hasil YOLO per frame dipakai ulang.
 
 Cara pakai (dari folder project, venv aktif):
     python tools/eval_speed.py "C:\\path\\ke\\TrackNet" --split test
@@ -20,7 +22,8 @@ Cara pakai (dari folder project, venv aktif):
 
 Opsi:
     --track-csv PATH       pakai posisi bola dari eval_tracknet.py (--tracker none) biar nggak jalanin TrackNet lagi
-    --person-imgsz 640,1280  ukuran gambar YOLO orang yang dibandingin
+    --person-imgsz 640       ukuran gambar YOLO orang (bisa dibandingin: 640,1280)
+    --hit-order score,newest urutan coba kandidat pukulan yang dibandingin
     --hit-model / --hit-threshold        default dari .env (VIDEO_HIT_MODEL / VIDEO_HIT_THRESHOLD)
     --bounce-model / --bounce-threshold  default models/ctb_bounce_split_train.cbm @ 0.35 (bukan model bocor)
     --games, --split, --max-clips        filter klip (sama dengan eval_tracknet.py)
@@ -50,7 +53,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from app.core.config import settings  # noqa: E402
 from app.vision.court import CourtModel  # noqa: E402
 from app.vision.hit_speed import (ball_window, choose_hit, feet_point, hit_candidates,  # noqa: E402
-                                  speed_for_pair)
+                                  rank_by_score, speed_for_pair)
 from eval_tracknet import find_clips, load_labels  # noqa: E402
 
 HIT_OK_FRAMES = 3  # pukulan pipeline dianggap "pukulan yang sama" kalau selisihnya <= ini
@@ -133,8 +136,9 @@ def run_tracknet(clip, rows, det):
 # --------------------------------------------------------------------------- #
 # Speed (fungsi yang sama dengan app/services/video_service.py)
 # --------------------------------------------------------------------------- #
-def compute_speeds(track, hit_frames, bounce_px, court, persons_at, fps, with_ball_start=False):
-    """Return dict bounce_frame -> {hit, speed, reason, side, speed_ballstart}."""
+def compute_speeds(track, hit_frames, bounce_px, court, persons_at, fps, with_ball_start=False, hit_scores=None):
+    """Return dict bounce_frame -> {hit, speed, reason, side, speed_ballstart}.
+    hit_scores: skor model per frame pukulan (pipeline). Tanpa skor (ORACLE) -> pukulan paling baru dulu."""
     cands = hit_candidates(hit_frames, bounce_px.keys(), fps,
                            settings.VIDEO_HIT_MIN_FLIGHT_S, settings.VIDEO_HIT_MAX_FLIGHT_S)
     vmin, vmax = settings.VIDEO_SPEED_MIN_KMH, settings.VIDEO_SPEED_MAX_KMH
@@ -144,7 +148,7 @@ def compute_speeds(track, hit_frames, bounce_px, court, persons_at, fps, with_ba
                "speed_ballstart": None}
         hs = cands.get(b)
         if hs:
-            chosen = choose_hit(hs, persons_at, lambda f: ball_window(track, f))
+            chosen = choose_hit(rank_by_score(hs, hit_scores or {}), persons_at, lambda f: ball_window(track, f))
             h = chosen[0] if chosen else hs[0]
             rec["hit"] = h
             if track[h] is not None:
@@ -188,12 +192,17 @@ def main():
     ap.add_argument("--bounce-model", default="models/ctb_bounce_split_train.cbm")
     ap.add_argument("--bounce-threshold", type=float, default=0.35)
     ap.add_argument("--bounce-tol", type=int, default=2)
-    ap.add_argument("--person-imgsz", default="640,1280")
+    ap.add_argument("--person-imgsz", default="640")
+    ap.add_argument("--hit-order", default="score,newest")
     ap.add_argument("--court-samples", type=int, default=settings.VIDEO_COURT_SAMPLES)
     ap.add_argument("--out", default="eval_output/speed")
     args = ap.parse_args()
 
     imgszs = [int(s) for s in args.person_imgsz.split(",") if s.strip()]
+    orders = [o.strip() for o in args.hit_order.split(",") if o.strip()]
+    if not orders or any(o not in ("score", "newest") for o in orders):
+        sys.exit("--hit-order cuma boleh: score, newest")
+    variants = [(s, o) for s in imgszs for o in orders]
     for p in (args.hit_model, args.bounce_model):
         if not Path(p).is_file():
             sys.exit(f"Model nggak ada: {p}\n  Latih dulu: python tools/train_bounce_catboost.py <dataset> --event "
@@ -238,8 +247,8 @@ def main():
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    stats = {s: {"rows": [], "reasons_oracle": Counter(), "reasons_pipe": Counter(),
-                 "side_total": Counter(), "side_found": Counter()} for s in imgszs}
+    stats = {(s, o): {"rows": [], "reasons_oracle": Counter(), "reasons_pipe": Counter(),
+                 "side_total": Counter(), "side_found": Counter()} for s, o in variants}
     court_fail, t0 = [], time.perf_counter()
 
     for clip in clips:
@@ -265,7 +274,9 @@ def main():
         label_track = [(r["x"], r["y"]) if r["x"] is not None else None for r in rows]
         gt_hits = [i for i, r in enumerate(rows) if r["status"] == 1]
         gt_bounce = {i: label_track[i] for i, r in enumerate(rows) if r["status"] == 2 and label_track[i]}
-        pipe_hits = [f for f, _, _ in hit_det.detect(track)]
+        pipe_scored = hit_det.detect_scored(track)
+        pipe_hits = [h[0] for h in pipe_scored]
+        pipe_scores = {h[0]: h[3] for h in pipe_scored}
         pipe_bounce = {f: (x, y) for f, x, y in bounce_det.detect(track)}
         matched = match_bounces(gt_bounce, pipe_bounce, args.bounce_tol)
 
@@ -279,37 +290,48 @@ def main():
                 return cache[(s, frame)]
 
             orc = compute_speeds(label_track, gt_hits, gt_bounce, court, persons_at, args.fps, with_ball_start=True)
-            pip = compute_speeds(track, pipe_hits, pipe_bounce, court, persons_at, args.fps)
-            st = stats[s]
-            for g, o in orc.items():
-                st["reasons_oracle"][o["reason"]] += 1
-                if o["hit"] is not None and o["side"]:
-                    st["side_total"][o["side"]] += 1
-                    if o["reason"] != "nggak_ada_pemain":
-                        st["side_found"][o["side"]] += 1
-                p_frame = matched.get(g)
-                p = pip.get(p_frame) if p_frame is not None else None
-                diff = (p["speed"] - o["speed"]) if p and p["speed"] is not None and o["speed"] is not None else None
-                st["rows"].append({
-                    "imgsz": s, "clip": cname, "label_bounce": g, "oracle_hit": o["hit"], "oracle_speed": o["speed"],
-                    "oracle_reason": o["reason"], "oracle_speed_ballstart": o["speed_ballstart"],
-                    "pipe_bounce": p_frame, "pipe_hit": p["hit"] if p else None,
-                    "pipe_speed": p["speed"] if p else None, "pipe_reason": p["reason"] if p else "mantul_nggak_kedeteksi",
-                    "hit_same": (p is not None and p["hit"] is not None and o["hit"] is not None
-                                 and abs(p["hit"] - o["hit"]) <= HIT_OK_FRAMES),
-                    "diff_kmh": rnd(diff), "false_bounce": False})
-            for pf, p in pip.items():
-                st["reasons_pipe"][p["reason"]] += 1
-                if pf not in matched.values():
-                    st["rows"].append({
-                        "imgsz": s, "clip": cname, "label_bounce": None, "oracle_hit": None, "oracle_speed": None,
-                        "oracle_reason": None, "oracle_speed_ballstart": None, "pipe_bounce": pf,
-                        "pipe_hit": p["hit"], "pipe_speed": p["speed"], "pipe_reason": p["reason"],
-                        "hit_same": False, "diff_kmh": None, "false_bounce": True})
-        n_or = sum(1 for r in stats[imgszs[0]]["rows"] if r["clip"] == cname and r["oracle_speed"] is not None)
+            for order in orders:
+                pip = compute_speeds(track, pipe_hits, pipe_bounce, court, persons_at, args.fps,
+                                     hit_scores=pipe_scores if order == "score" else None)
+                add_rows(stats[(s, order)], s, order, cname, orc, pip, matched)
+        n_or = sum(1 for r in stats[variants[0]]["rows"] if r["clip"] == cname and r["oracle_speed"] is not None)
         print(f"[{cname}] mantul label {len(gt_bounce)}, pipeline {len(pipe_bounce)}, "
               f"pukulan pipeline {len(pipe_hits)}, speed oracle ({imgszs[0]}) {n_or}", flush=True)
+    finish(args, clips, court_fail, t0, stats, variants, out)
 
+
+def add_rows(st, s, order, cname, orc, pip, matched):
+    """Tambah baris per mantul (label & mantul pipeline yang nggak ada di label) ke statistik satu varian."""
+    for g, o in orc.items():
+        st["reasons_oracle"][o["reason"]] += 1
+        if o["hit"] is not None and o["side"]:
+            st["side_total"][o["side"]] += 1
+            if o["reason"] != "nggak_ada_pemain":
+                st["side_found"][o["side"]] += 1
+        p_frame = matched.get(g)
+        p = pip.get(p_frame) if p_frame is not None else None
+        diff = (p["speed"] - o["speed"]) if p and p["speed"] is not None and o["speed"] is not None else None
+        st["rows"].append({
+            "imgsz": s, "hit_order": order, "clip": cname, "label_bounce": g, "oracle_hit": o["hit"],
+            "oracle_speed": o["speed"],
+            "oracle_reason": o["reason"], "oracle_speed_ballstart": o["speed_ballstart"],
+            "pipe_bounce": p_frame, "pipe_hit": p["hit"] if p else None,
+            "pipe_speed": p["speed"] if p else None, "pipe_reason": p["reason"] if p else "mantul_nggak_kedeteksi",
+            "hit_same": (p is not None and p["hit"] is not None and o["hit"] is not None
+                         and abs(p["hit"] - o["hit"]) <= HIT_OK_FRAMES),
+            "diff_kmh": rnd(diff), "false_bounce": False})
+    for pf, p in pip.items():
+        st["reasons_pipe"][p["reason"]] += 1
+        if pf not in matched.values():
+            st["rows"].append({
+                "imgsz": s, "hit_order": order, "clip": cname, "label_bounce": None, "oracle_hit": None,
+                "oracle_speed": None,
+                "oracle_reason": None, "oracle_speed_ballstart": None, "pipe_bounce": pf,
+                "pipe_hit": p["hit"], "pipe_speed": p["speed"], "pipe_reason": p["reason"],
+                "hit_same": False, "diff_kmh": None, "false_bounce": True})
+
+
+def finish(args, clips, court_fail, t0, stats, variants, out):
     summary = {
         "split": args.split, "clips": len(clips), "clips_court_failed": court_fail, "fps": args.fps,
         "elapsed_s": round(time.perf_counter() - t0, 1),
@@ -322,10 +344,10 @@ def main():
             "speed_kmh_range": [settings.VIDEO_SPEED_MIN_KMH, settings.VIDEO_SPEED_MAX_KMH],
             "person_conf": settings.VIDEO_PERSON_CONF, "track_source": args.track_csv or "tracknet",
         },
-        "by_imgsz": {},
+        "by_variant": {},
     }
-    for s in imgszs:
-        st = stats[s]
+    for s, order in variants:
+        st = stats[(s, order)]
         rows = st["rows"]
         real = [r for r in rows if not r["false_bounce"]]
         orc_ok = [r for r in real if r["oracle_speed"] is not None]
@@ -338,7 +360,8 @@ def main():
                    if r["oracle_speed_ballstart"] is not None]
         pipe_speeds = [r["pipe_speed"] for r in rows if r["pipe_speed"] is not None]
         orc_speeds = [r["oracle_speed"] for r in orc_ok]
-        summary["by_imgsz"][str(s)] = {
+        summary["by_variant"][f"{s}/{order}"] = {
+            "imgsz": s, "hit_order": order,
             "label_bounces": len(real),
             "oracle_with_speed": len(orc_ok),
             "oracle_reasons": dict(st["reasons_oracle"]),
@@ -368,19 +391,19 @@ def main():
         }
 
     with open(out / "pairs.csv", "w", newline="", encoding="utf-8") as f:
-        fields = ["imgsz", "clip", "label_bounce", "oracle_hit", "oracle_speed", "oracle_reason",
+        fields = ["imgsz", "hit_order", "clip", "label_bounce", "oracle_hit", "oracle_speed", "oracle_reason",
                   "oracle_speed_ballstart", "pipe_bounce", "pipe_hit", "pipe_speed", "pipe_reason", "hit_same",
                   "diff_kmh", "false_bounce"]
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
-        for s in imgszs:
-            w.writerows(stats[s]["rows"])
+        for v in variants:
+            w.writerows(stats[v]["rows"])
     (out / "summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
 
     print("\n=== Ringkasan (nggak ada speed asli di dataset; ORACLE = metode sama, input dari label) ===")
     print(f"Lapangan gagal: {len(court_fail)}/{len(clips)} klip")
-    for s, m in summary["by_imgsz"].items():
-        print(f"\n[YOLO orang imgsz {s}]")
+    for m in summary["by_variant"].values():
+        print(f"\n[YOLO orang imgsz {m['imgsz']} | urutan pukulan: {m['hit_order']}]")
         print(f"  speed ORACLE      : {m['oracle_with_speed']}/{m['label_bounces']} mantul label "
               f"| pemain ketemu per sisi {m['oracle_player_found_by_side']}")
         print(f"  alasan null ORACLE: {m['oracle_reasons']}")
